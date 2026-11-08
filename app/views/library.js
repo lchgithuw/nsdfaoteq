@@ -154,11 +154,11 @@ V.render = function(){
     +'<button data-act="lib.manage">'+(App.state.libManage?'完成':'管理')+'</button></div>'
     +'<div class="muted">先选你现在卡在哪，再看对应内容。</div>'
     +viewCards()
+    +moveBar()
     +'<div class="search"><input id="libq" placeholder="'+ph+'…" value="'+U.esc(App.state.libQ)+'"></div>'
     +catBar()
     +'<div class="muted">'+viewName()+' · 点条目展开；要批量管理点「管理」。</div>'
-    +'<div class="llist" id="llist">'+rows()+'</div>'
-    +moveBar();
+    +'<div class="llist" id="llist">'+rows()+'</div>';
 };
 V.bind = function(){
   var q=U.$('libq');
