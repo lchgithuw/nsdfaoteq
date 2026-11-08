@@ -110,6 +110,16 @@ if(!/人生总目标/.test(gv)) throw new Error('life goal missing');
 if(!/28 岁的目标/.test(gv)) throw new Error('age section missing');
 if(!/赚到 5 万/.test(gv)) throw new Error('goal row missing');
 console.log('flow: goals page OK');
+// 选项目弹层
+A.actions['goals.pick']({age:'28',i:0});
+if(!/这个目标由哪些项目支撑/.test(getEl('mbody').innerHTML)) throw new Error('pick modal missing');
+const someProj=A.db.projects.filter(function(x){return !x.archived;})[0];
+A.actions['goals.toggle']({age:'28',i:0,uid:someProj.uid});
+const g0=A.db.goalTree['28'][0];
+if(!g0.projs||g0.projs.indexOf(someProj.uid)<0) throw new Error('toggle project failed');
+console.log('flow: goal pick project OK');
+A.modal.close();
+
 
 
 A.actions['rt.help']({});

@@ -14,12 +14,17 @@ document.addEventListener('click', function(e){
   var fn=App.actions[name];
   if(!fn) return;
   e.preventDefault();
-  fn({
-    id:el.getAttribute('data-id')||'',
-    v:el.getAttribute('data-v')||'',
-    i:el.getAttribute('data-i')||'',
-    k:el.getAttribute('data-k')||''
-  });
+  var payload={id:'',v:'',i:'',k:''};
+  if(el.attributes){
+    for(var ai=0;ai<el.attributes.length;ai++){
+      var at=el.attributes[ai];
+      if(at.name.indexOf('data-')===0){
+        var key=at.name.slice(5).replace(/-([a-z])/g,function(m,c){ return c.toUpperCase(); });
+        payload[key]=at.value;
+      }
+    }
+  }
+  fn(payload);
 });
 
 window.addEventListener('hashchange', function(){ App.render(); });

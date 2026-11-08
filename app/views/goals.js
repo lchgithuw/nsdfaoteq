@@ -96,7 +96,9 @@ App.action('goals.add', function(){
   App.saveNow(); App.render();
 });
 App.action('goals.edit', function(d){
-  var g=goalsOf(d.age)[+d.i]; if(!g) return;
+  var age=d.age||curAge();
+  var g=goalsOf(age)[+d.i]; if(!g) return;
+  d.age=age;
   App.form.open('编辑目标',[
     {k:'t',label:'目标（一句话）',type:'area',rows:2},
     {k:'done',label:'验收标准',type:'area',rows:2},
@@ -106,26 +108,30 @@ App.action('goals.edit', function(d){
   });
 });
 App.action('goals.status', function(d){
-  var g=goalsOf(d.age)[+d.i]; if(!g) return;
+  var age=d.age||curAge();
+  var g=goalsOf(age)[+d.i]; if(!g) return;
+  d.age=age;
   var order=['todo','doing','done','drop'];
   g.status=order[(order.indexOf(g.status||'doing')+1)%order.length];
   App.saveNow(); App.render();
 });
 App.action('goals.del', function(d){
-  var list=goalsOf(d.age);
+  var list=goalsOf(d.age||curAge());
   if(!confirm('删除这个目标？')) return;
   list.splice(+d.i,1); App.saveNow(); App.render();
 });
 App.action('goals.up', function(d){
-  var l=goalsOf(d.age), i=+d.i; if(i<=0) return;
+  var l=goalsOf(d.age||curAge()), i=+d.i; if(i<=0) return;
   var t=l[i]; l[i]=l[i-1]; l[i-1]=t; App.saveNow(); App.render();
 });
 App.action('goals.down', function(d){
-  var l=goalsOf(d.age), i=+d.i; if(i>=l.length-1) return;
+  var l=goalsOf(d.age||curAge()), i=+d.i; if(i>=l.length-1) return;
   var t=l[i]; l[i]=l[i+1]; l[i+1]=t; App.saveNow(); App.render();
 });
 App.action('goals.pick', function(d){
-  var g=goalsOf(d.age)[+d.i]; if(!g) return;
+  var age=d.age||curAge();
+  var g=goalsOf(age)[+d.i]; if(!g) return;
+  d.age=age;
   g.projs=g.projs||[];
   var projs=App.db.projects.filter(function(x){ return !x.archived; });
   var body='<div class="jumpbox"><div class="jh">这个目标由哪些项目支撑</div>'
@@ -136,7 +142,9 @@ App.action('goals.pick', function(d){
   App.modal.open({title:'选项目',body:body});
 });
 App.action('goals.toggle', function(d){
-  var g=goalsOf(d.age)[+d.i]; if(!g) return;
+  var age=d.age||curAge();
+  var g=goalsOf(age)[+d.i]; if(!g) return;
+  d.age=age;
   g.projs=g.projs||[];
   var p=g.projs.indexOf(d.uid);
   if(p>=0) g.projs.splice(p,1); else g.projs.push(d.uid);
