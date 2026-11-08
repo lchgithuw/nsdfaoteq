@@ -40,7 +40,7 @@ FileReader:function(){}, alert(){}, confirm(){return true;} };
 win.window=win;
 const ctx=vm.createContext(win);
 
-for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/data.js','app/main.js']){
+for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/help.js','app/views/data.js','app/main.js']){
   vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 }
 const A=win.__APP;
@@ -49,7 +49,7 @@ const db=A.db;
 A.modal.close();
 console.log('boot: projects='+db.projects.length+' methods='+db.methods.length+' minds='+db.mindsets.length);
 
-for(const [r,needle] of [['today','开始做|先选一个项目'],['projects','项目'],['library','搜场景'],['review','每周只改一件事'],['data','备份']]){
+for(const [r,needle] of [['today','开始做|先选一个项目'],['projects','项目'],['library','搜场景'],['review','每周只改一件事'],['data','备份'],['help','调度器']]){
   loc.hash='#'+r; A.render();
   const html=getEl('view').innerHTML;
   if(!html||html.length<40) throw new Error(r+' empty');

@@ -139,7 +139,7 @@ App.load = function(){
 /* ---------- 路由 / 渲染 ---------- */
 App.route = function(){
   var r=(location.hash||'#today').slice(1);
-  return ['today','projects','library','review','data'].indexOf(r)>=0?r:'today';
+  return ['today','projects','library','review','help','data'].indexOf(r)>=0?r:'today';
 };
 App.go = function(r){ location.hash='#'+r; };
 App.render = function(){
