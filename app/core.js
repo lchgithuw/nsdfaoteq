@@ -192,7 +192,8 @@ function treeKidsHTML(items,depth){
       +'<button type="button" data-stage-act="tdel">×</button></span></div>'
       +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'">'+U.esc(it.d||'')+'</textarea>'
       +treeKidsHTML(it.items||[],depth+1)
-      +(canGoDeeper(depth)?'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>':'')
+      +(canGoDeeper(depth)?'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>'
+        +'<button type="button" class="addsub" data-stage-act="addsub">+ 子项目</button>':'')
       +'</div>';
   });
   return h+'</div>';
@@ -210,7 +211,8 @@ function makeNode(depth){
     +'<button type="button" data-stage-act="tdel">×</button></span></div>'
     +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'"></textarea>'
     +'<div class="tkids tk'+depth+'"></div>'
-    +'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>';
+    +'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>'
+    +'<button type="button" class="addsub" data-stage-act="addsub">+ 子项目</button>';
   return t;
 }
 function readTree(box){
@@ -308,6 +310,18 @@ App.form = {
     if(act==='addtree'){
       var rootKids=U.$('f_'+k);
       if(rootKids) rootKids.appendChild(makeNode(1));
+      return;
+    }
+    if(act==='addsub'){
+      if(!tnode) return;
+      var dep=parseInt((tnode.className.match(/d(\d+)/)||[0,1])[1],10)||1;
+      var kd=tnode.querySelector('.tkids');
+      if(!kd){ kd=document.createElement('div'); kd.className='tkids tk'+dep; var td0=tnode.querySelector('.td'); if(td0&&td0.nextSibling) tnode.insertBefore(kd,td0.nextSibling); else tnode.appendChild(kd); }
+      var sn=makeNode(dep+1);
+      sn.setAttribute('data-sub','1');
+      sn.classList.add('is-sub');
+      var sl=sn.querySelector('.tlevel'); if(sl) sl.textContent='子项目';
+      kd.appendChild(sn);
       return;
     }
     if(act==='addchild'){

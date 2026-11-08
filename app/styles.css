@@ -425,3 +425,7 @@ textarea{resize:vertical}
 .fline.subhint .fv{color:#7fb2ff;font-size:12px}
 .tbtns button[data-stage-act="tsub"]{color:#7fb2ff}
 .tnode.is-sub .tbtns button[data-stage-act="tsub"]{color:#fff;background:#1b2c40;border-radius:3px}
+
+.addsub{display:inline-block;margin:2px 0 4px 6px;font-size:10px;color:#7fb2ff}
+.addsub:hover{color:#a8ccff}
+.subsub{display:inline-block;margin:2px 0 4px 6px;font-size:10px;color:#7fb2ff}
