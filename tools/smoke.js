@@ -140,7 +140,17 @@ if(db.projects.length!==beforeSk+1) throw new Error('skeleton failed');
 if(db.projects[db.projects.length-1].stages.length!==10) throw new Error('skeleton stages');
 A.modal.close();
 console.log('flow: skeleton OK');
-loc.hash='#today';
+loc.hash='#today'; A.render();
+A.actions['today.export']({});
+if(!/今日卡/.test(getEl('mbody').innerHTML)) throw new Error('export card failed');
+A.modal.close();
+A.modal.close();
+console.log('flow: today card export OK');
+A.actions['today.jump']({});
+if(!/今天 3 件/.test(getEl('mbody').innerHTML)) throw new Error('jump failed');
+A.modal.close();
+console.log('flow: jump menu OK');
+
 const pp=A.proj.current();
 pp.tree={t:'访谈',d:'拿到一段可用的故事',cur:1,items:[
   {t:'第 1 问',d:'介绍你自己',cur:0,items:[]},

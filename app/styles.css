@@ -387,3 +387,15 @@ textarea{resize:vertical}
 .tnode.d5 .tt{font-size:11px}
 .tnode.d5>.td{font-size:10px;min-height:32px}
 .tnode.d5 .addchild,.tnode.d4 .addchild{font-size:9px}
+
+/* 收件箱 / 跳转 / 今日卡 */
+.inbox .item button{font-size:9px;color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:1px 4px;margin-left:3px}
+.inbox .item button:hover{color:var(--accent);border-color:var(--accent)}
+.jumpbox{display:flex;flex-direction:column;gap:4px}
+.jumpbox .jh{font-size:10px;letter-spacing:1px;color:var(--dim);margin:10px 0 2px}
+.jumpbox button{text-align:left;font-size:12px;color:var(--muted);padding:5px 8px;border:1px solid var(--line);border-radius:4px}
+.jumpbox button:hover{color:var(--accent);border-color:var(--accent)}
+.cardpre{white-space:pre-wrap;font:12px/1.7 var(--mono);color:var(--muted);background:#0c1015;border:1px solid var(--line);border-radius:5px;padding:10px;margin:0}
+.pcard.sys{border-left:2px solid var(--danger)}
+.helpacts{display:flex;gap:10px;margin-top:14px}
+.helpacts button{font-size:11px;color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:5px 10px}
