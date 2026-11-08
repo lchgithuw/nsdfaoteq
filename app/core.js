@@ -222,7 +222,7 @@ function readTree(box){
     var t=node.querySelector('.tt'), d=node.querySelector('.td');
     var kids=node.querySelector('.tkids');
     var item={t:t?t.value.trim():'',d:d?d.value.trim():'',cur:0,sub:node.getAttribute('data-sub')==='1',items:kids?readTree(kids):[]};
-    if(item.t) out.push(item);
+    if(item.t||(item.items&&item.items.length)||node.getAttribute('data-sub')==='1') out.push(item);
   });
   return out;
 }

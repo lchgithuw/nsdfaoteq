@@ -237,6 +237,15 @@ if(!/level">阶段/.test(eh)) throw new Error('stage level label wrong');
 
 A.modal.close();
 console.log('flow: tree editor levels OK');
+// 空名字节点保存后不丢（检查 readTree 过滤条件）
+const proj=A.proj.current();
+proj.tree={t:'根',d:'',cur:0,items:[{t:'',d:'',cur:0,items:[]},{t:'有名字',d:'',cur:0,items:[]}]};
+A.actions['proj.detail']({id:proj.uid});
+const saved=A.proj.byId(proj.uid).tree;
+if(!saved||saved.items.length<2) throw new Error('empty-name node dropped on save');
+console.log('flow: empty-name preserved OK');
+A.modal.close();
+
 
 loc.hash='#library';
 A.state.libTab='move'; A.render();
