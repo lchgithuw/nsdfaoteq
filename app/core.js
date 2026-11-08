@@ -254,7 +254,7 @@ App.form = {
           +'<div class="tnode d0 troot"><div class="trow">'
           +'<span class="tlevel">项目</span>'
           +'<input class="tr_t" id="tr_t_'+f.k+'" placeholder="项目名字" value="'+U.esc(t.t||'')+'"></div>'
-          +'<textarea class="tr_d" id="tr_d_'+f.k+'" rows="2" placeholder="主线：这件事要拿到什么">'+U.esc(t.d||'')+'</textarea>'
+          +'<textarea class="tr_d" id="tr_d_'+f.k+'" rows="2" placeholder="主线：这件事要拿到什么（一句话）">'+U.esc(t.d||'')+'</textarea>'
           +'<div class="treekids tkroot" id="f_'+f.k+'">'+treeKidsHTML(t.items||[],1)+'</div>'
           +'<button type="button" class="addstage" data-stage-act="addtree" data-k="'+f.k+'" data-d="1">+ 加一层（阶段）</button>'
           +'</div></div>';

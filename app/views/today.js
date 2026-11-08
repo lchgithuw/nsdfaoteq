@@ -31,7 +31,9 @@ function pathOf(project){
   while(node){
     out.push(node);
     if(node.sub) break;
-    node=curChild(node);
+    var child=curChild(node);
+    if(!child) break;
+    node=child;
   }
   return out;
 }
@@ -145,6 +147,10 @@ function focus(p){
   var prevChild=null;
   if(leaf.items&&leaf.items.length&&(leaf.cur||0)>0) prevChild=leaf.items[leaf.cur-1];
 
+  if(path.length===1){
+    return '<section class="focus"><div class="fline"><span class="fk">提示</span><span class="fv">这个项目还没有任何层级。去项目详情加第一层。</span></div>'
+      +'<div class="fline"><a data-act="proj.detail" data-id="'+p.uid+'">去项目详情加层级</a></div></section>';
+  }
   var h='<section class="focus">';
   h+='<div class="fline"><span class="fk">这一段主意</span><span class="fv">'+U.esc(leaf.d||leaf.t||'（还没写）')+'</span></div>';
   if(parent&&parent.d){
@@ -194,7 +200,10 @@ function nextBlock(path,leaf,parent){
 
 /* ---------- 操作 ---------- */
 function actions(p){
-  var path=pathOf(p);
+  var path=insidePath(p);
+  if(path.length===1){
+    return '<div class="factions"><button class="primary" data-act="proj.detail" data-id="'+p.uid+'">去加第一层</button></div>';
+  }
   var leaf=path[path.length-1];
   var parent=path.length>1?path[path.length-2]:null;
   var hasKids=(leaf.items||[]).length>0;
