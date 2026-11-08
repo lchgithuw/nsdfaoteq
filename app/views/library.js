@@ -31,6 +31,7 @@ function rows(){
   var q=(App.state.libQ||'').toLowerCase();
   var manage=App.state.libManage;
   var L=listNow(), kind=L.kind, arr=L.arr;
+  if(App.state.libCat) arr=arr.filter(function(x){ return (x.cat||'未分类')===App.state.libCat; });
   arr=arr.filter(function(x){
     if(!q) return true;
     if(kind==='method'||kind==='move'||kind==='scene') return hit(x.if,q)||hit(x.then,q)||hit(x.cat,q);
@@ -98,25 +99,66 @@ function rows(){
       +'</div><div class="lbtns"><span class="tag">'+typeName(kind)+'</span></div></div>';
   }).join('')||'<div class="muted">没有匹配</div>';
 }
+function viewCards(){
+  var cur=App.state.libTab;
+  var vs=[
+    {v:'mind',t:'怎么面对',s:'情绪 / 意义'},
+    {v:'model',t:'怎么选',s:'选项 / 判断'},
+    {v:'method',t:'做什么',s:'具体动作'},
+    {v:'scene',t:'卡住了',s:'场景卡'}
+  ];
+  return '<div class="views">'+vs.map(function(x){
+    return '<button class="viewcard'+(cur===x.v?' on':'')+'" data-act="lib.tab" data-v="'+x.v+'"><b>'+x.t+'</b><span>'+x.s+'</span></button>';
+  }).join('')+'</div>';
+}
+function catBar(){
+  var L=listNow(), cur=App.state.libCat;
+  var cats=[], cnt={};
+  L.arr.forEach(function(x){
+    var c=x.cat||'未分类';
+    if(cats.indexOf(c)<0) cats.push(c);
+    cnt[c]=(cnt[c]||0)+1;
+  });
+  if(cats.length<2) return '';
+  var h='<div class="cats"><button class="'+(cur?'':'on')+'" data-act="lib.cat" data-v="">全部</button>';
+  h+=cats.map(function(c){
+    return '<button class="'+(cur===c?'on':'')+'" data-act="lib.cat" data-v="'+U.esc(c)+'">'+U.esc(c)+' <i>'+cnt[c]+'</i></button>';
+  }).join('');
+  return h+'</div>';
+}
+function moveBar(){
+  var ms=App.db.methods.filter(function(x){ return x.kind==='move'; });
+  if(!ms.length) return '';
+  return '<div class="movebar"><span class="mlabel">通用动作</span>'
+    +ms.map(function(m){
+      return '<button data-act="lib.moveinfo" data-id="'+m.uid+'">'+U.esc(m.name||(m.then||'').slice(0,6))+'</button>';
+    }).join('')
+    +'<button class="medit" data-act="lib.tab" data-v="move">编辑</button></div>';
+}
+function viewName(){
+  return {mind:'心态',model:'思维',method:'做法',scene:'场景卡',move:'通用动作'}[App.state.libTab]||'';
+}
 V.render = function(){
-  var tab=App.state.libTab, db=App.db;
-  var mc=db.methods.filter(function(x){ return x.kind!=='move'&&x.kind!=='scene'; }).length;
-  var vc=db.methods.filter(function(x){ return x.kind==='move'; }).length;
-  var sc=db.methods.filter(function(x){ return x.kind==='scene'; }).length;
+  var tab=App.state.libTab;
+  if(tab==='move'){
+    return '<div class="pagehead"><h2>通用动作</h2>'
+      +'<button class="ghost" data-act="lib.tab" data-v="method">← 返回</button>'
+      +'<button data-act="lib.add">＋ 新增</button>'
+      +'<button data-act="lib.manage">'+(App.state.libManage?'完成':'管理')+'</button></div>'
+      +'<div class="muted">所有场景共用的 8 个原子动作；场景卡可以组合它们。</div>'
+      +'<div class="llist" id="llist">'+rows()+'</div>';
+  }
+  var ph={mind:'搜心态',model:'搜思维',method:'搜做法',scene:'搜场景'}[tab]||'搜';
   return '<div class="pagehead"><h2>库</h2>'
     +'<button data-act="lib.add">＋ 新增</button>'
-    +'<button data-act="lib.manage">'+(App.state.libManage?'完成':'管理')+'</button>'
-    +'</div>'
-    +'<div class="search"><input id="libq" placeholder="搜做法 / 动作 / 场景 / 心态 / 思维" value="'+U.esc(App.state.libQ)+'"></div>'
-    +'<div class="tabs">'
-    +'<button class="'+(tab==='method'?'on':'')+'" data-act="lib.tab" data-v="method">做法 '+mc+'</button>'
-    +'<button class="'+(tab==='move'?'on':'')+'" data-act="lib.tab" data-v="move">通用动作 '+vc+'</button>'
-    +'<button class="'+(tab==='scene'?'on':'')+'" data-act="lib.tab" data-v="scene">场景 '+sc+'</button>'
-    +'<button class="'+(tab==='mind'?'on':'')+'" data-act="lib.tab" data-v="mind">心态 '+db.mindsets.length+'</button>'
-    +'<button class="'+(tab==='model'?'on':'')+'" data-act="lib.tab" data-v="model">思维 '+db.models.length+'</button>'
-    +'</div>'
-    +(App.state.libManage?'<div class="muted">管理模式：点条目展开，可编辑 / 上移下移 / 删除。</div>':'<div class="muted">点条目展开；要批量管理点「管理」。</div>')
-    +'<div class="llist" id="llist">'+rows()+'</div>';
+    +'<button data-act="lib.manage">'+(App.state.libManage?'完成':'管理')+'</button></div>'
+    +'<div class="muted">先选你现在卡在哪，再看对应内容。</div>'
+    +viewCards()
+    +'<div class="search"><input id="libq" placeholder="'+ph+'…" value="'+U.esc(App.state.libQ)+'"></div>'
+    +catBar()
+    +'<div class="muted">'+viewName()+' · 点条目展开；要批量管理点「管理」。</div>'
+    +'<div class="llist" id="llist">'+rows()+'</div>'
+    +moveBar();
 };
 V.bind = function(){
   var q=U.$('libq');
@@ -179,6 +221,7 @@ function findAny(id){
 function add(){
   var kind=typeNow();
   var f=formFor(kind,null);
+  if(App.state.libCat) f.vals.cat=App.state.libCat;
   App.form.open(f.title,f.fields,f.vals,function(o){
     var x={uid:U.uid('m'),refs:[]};
     if(kind==='method'){ x.kind=o.kind||'trigger'; x.cat=o.cat.trim(); x.if=o.if.trim(); x.then=o.then.trim(); x.dont=o.dont.trim(); x.close=o.close.trim(); App.db.methods.push(x); }
@@ -225,11 +268,17 @@ function move(id,dir){
   App.saveNow(); App.render();
 }
 
-App.action('lib.tab', function(d){ App.state.libTab=d.v; App.state.libExpand=''; App.render(); });
+App.action('lib.tab', function(d){ App.state.libTab=d.v; App.state.libCat=''; App.state.libExpand=''; App.render(); });
+App.action('lib.cat', function(d){ App.state.libCat=d.v; App.state.libExpand=''; App.render(); });
 App.action('lib.manage', function(){ App.state.libManage=!App.state.libManage; App.render(); });
 App.action('lib.expand', function(d){
   App.state.libExpand=(App.state.libExpand===d.id)?'':d.id;
   App.render();
+});
+App.action('lib.moveinfo', function(d){
+  var m=App.db.methods.filter(function(x){ return x.uid===d.id&&x.kind==='move'; })[0];
+  if(!m) return;
+  App.modal.open({title:m.name||'通用动作',body:'<div class="moveinfo"><p><b>什么时候用</b>'+U.esc(m.if||'')+'</p><p><b>动作</b>'+U.esc(m.then||'')+'</p></div>'});
 });
 App.action('lib.add', add);
 App.action('lib.edit', function(d){ edit(d.id); });

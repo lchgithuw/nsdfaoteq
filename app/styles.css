@@ -249,3 +249,24 @@ textarea{resize:vertical}
 .modal{width:min(640px,94vw)}
 
 .tabs button{white-space:nowrap}
+
+
+/* 库：按“我现在卡在哪”分 */
+.views{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.viewcard{text-align:left;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel)}
+.viewcard b{display:block;font-size:13px;font-weight:600}
+.viewcard span{display:block;font-size:10px;color:var(--dim);margin-top:2px}
+.viewcard.on{border-color:var(--accent);background:#151b22}
+.viewcard.on b{color:var(--accent)}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cats button{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:3px 9px}
+.cats button.on{background:var(--accent);color:#14100a;border-color:var(--accent)}
+.cats i{font-style:normal;opacity:.6;margin-left:3px}
+.movebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:24px;padding-top:14px;border-top:1px solid var(--line)}
+.movebar .mlabel{font-size:10px;color:var(--dim);letter-spacing:1px}
+.movebar button{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 9px}
+.movebar button:hover{color:var(--accent);border-color:var(--accent)}
+.movebar .medit{margin-left:auto;color:var(--dim)}
+.moveinfo p{margin:8px 0;font-size:12px;color:var(--muted);line-height:1.7}
+.moveinfo b{display:block;color:var(--dim);font-size:10px;letter-spacing:1px;margin-bottom:2px}
+@media(max-width:600px){.views{grid-template-columns:1fr 1fr}}

@@ -6,7 +6,7 @@ App.actions = {};
 App.LS = 'brensheng.v4';
 App.OLD = 'lifeos.v3';
 App.db = null;
-App.state = { fold:'', triage:'', projTab:'current', projQ:'', libTab:'method', libQ:'', libManage:false, libExpand:'' };
+App.state = { fold:'', triage:'', projTab:'current', projQ:'', libTab:'method', libCat:'', libQ:'', libManage:false, libExpand:'' };
 
 /* ---------- 工具 ---------- */
 var U = App.util = {};
@@ -98,6 +98,10 @@ App.migrate = function(d){
   if(Array.isArray(d.review.weeks)) d.review.weeks={};
   d.runtime=Object.assign({mode:'project',timer:null,lifeEnd:0,lifeBudget:90,ended:null},d.runtime||{});
   if(d.runtime.timer&&d.runtime.timer.end<Date.now()) d.runtime.timer=null;
+  (window.UNIVERSAL_MOVES||[]).forEach(function(m){
+    var ex=d.methods.filter(function(x){ return x.uid===m.uid; })[0];
+    if(ex&&!ex.name) ex.name=m.name;
+  });
   d.current=d.current||null;
   if(d.current&&!d.projects.some(function(p){ return p.uid===d.current; })) d.current=null;
   return d;
@@ -248,7 +252,7 @@ App.help = {
         +'<ol>'
         +'<li>今日：按 1 → 2 → 3 做，最后按橙色按钮。</li>'
         +'<li>项目：新建 / 详情，写入口动作和下一步。</li>'
-        +'<li>库：管理里增删改；做法可设为下一步；场景卡在「场景」页签。</li>'
+        +'<li>库：先选卡在哪（面对 / 选 / 做 / 卡住），再搜；管理里增删改。</li>'
         +'<li>复盘：每周改一件事。</li>'
         +'</ol>'
         +'<p><b>要改东西去哪</b></p>'
