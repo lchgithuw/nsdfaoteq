@@ -75,6 +75,8 @@ App.migrate = function(d){
   d.v=5;
   d.profile=d.profile||{stage:'',theme:'',start:U.todayKey()};
   d.profile.lifeGoal=d.profile.lifeGoal||'';
+  d.goalTree=d.goalTree||{};
+  d.ages=Array.isArray(d.ages)?d.ages:[];
   d.profile.ages=Array.isArray(d.profile.ages)?d.profile.ages:[];
   d.goals=d.goals||{life:[]};
   d.plans=d.plans||{week:[],day:[]};
@@ -83,7 +85,10 @@ App.migrate = function(d){
     p.entry=p.entry||''; p.next=p.next||''; p.done=p.done||''; p.archived=!!p.archived;
     p.acts=p.acts||[]; p.minds=p.minds||[]; p.models=p.models||[]; p.cards=Array.isArray(p.cards)?p.cards:[];
     p.assets=Array.isArray(p.assets)?p.assets:[];
-    p.outputs=Array.isArray(p.outputs)?p.outputs:[]; p.stages=p.stages||[]; p.stage=p.stage||0;
+    p.outputs=Array.isArray(p.outputs)?p.outputs:[];
+    p.tags=Array.isArray(p.tags)?p.tags:[];
+    p.goals=Array.isArray(p.goals)?p.goals:[];
+    p.learned=p.learned||''; p.stages=p.stages||[]; p.stage=p.stage||0;
   if(!p.tree){
     p.tree={t:p.name||'项目',d:p.why||'',cur:0,items:(p.stages||[]).map(function(st){
       return {t:st.t||'',d:st.d||'',cur:0,items:[]};
@@ -111,6 +116,7 @@ App.migrate = function(d){
   }
   d.review=d.review||{weeks:{}};
   if(Array.isArray(d.review.weeks)) d.review.weeks={};
+  d.review.log=Array.isArray(d.review.log)?d.review.log:[];
   d.runtime=Object.assign({mode:'project',timer:null,lifeEnd:0,lifeBudget:90,ended:null},d.runtime||{});
   if(d.runtime.timer&&d.runtime.timer.end<Date.now()) d.runtime.timer=null;
   (window.UNIVERSAL_MOVES||[]).forEach(function(m){
@@ -143,7 +149,7 @@ App.load = function(){
 /* ---------- 路由 / 渲染 ---------- */
 App.route = function(){
   var r=(location.hash||'#today').slice(1);
-  return ['today','projects','library','review','help','data'].indexOf(r)>=0?r:'today';
+  return ['today','projects','library','goals','review','help','data'].indexOf(r)>=0?r:'today';
 };
 App.go = function(r){ location.hash='#'+r; };
 App.render = function(){
@@ -353,6 +359,20 @@ App.form = {
   }
 };
 
+App.pageHelp = {
+  today:['今日页','只看三件事：① 我在哪个项目 ② 这一步要什么 ③ 下一步。按钮：开始 2 分钟 / 已完成下一层 / 卡住了 / 上一步下一步。卡住用「卡住了」；想到别的用「记一件」；被打断用「被更紧急的打断」。'],
+  projects:['项目页','一个时刻只有一个当前项目。候选只留几个，其余归档。详情里写：入口动作、下一步、层级、素材、产出。'],
+  library:['库','心态：这件事对我意味着什么；思维：怎么选；场景卡：触发→第一动作→不做→收尾；原子动作：说/做/想/发散/应变。只搜索和引用，不做每日浏览。'],
+  goals:['目标页','三层：年龄段 → 目标 → 项目。目标可以模糊、可以不挂项目（状态=待定）。一个目标可以挂多个项目；一个项目也可以服务多个目标。每月看一次，改一次。'],
+  review:['复盘页','每周只做三个决定：删一个 / 改一条 / 定一个。看「在动/停摆」：停摆 14 天以上必须处理。心得放一条时间线。30 分钟内写完；允许跳过一次，不许连跳两周。'],
+  data:['数据页','导出 JSON 备份；换机器再导入。导入示例可以看完整的树结构。'],
+  help:['怎么用','这是全站说明：调度规则、五层阶梯、卡住的四类、一天怎么用。']
+};
+App.action('help.page', function(d){
+  var v=App.state.route||App.route();
+  var info=App.pageHelp[v]||['说明','本页暂无说明'];
+  App.modal.open({title:info[0],body:'<div class="helpbody"><p>'+info[1].replace(/\n/g,'<br>')+'</p></div>'});
+});
 App.help = {
   open: function(){
     App.modal.open({

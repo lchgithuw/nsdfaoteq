@@ -40,7 +40,7 @@ FileReader:function(){}, alert(){}, confirm(){return true;} };
 win.window=win;
 const ctx=vm.createContext(win);
 
-for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/help.js','app/views/data.js','app/main.js']){
+for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/goals.js','app/views/help.js','app/views/data.js','app/main.js']){
   vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 }
 const A=win.__APP;
@@ -49,7 +49,7 @@ const db=A.db;
 A.modal.close();
 console.log('boot: projects='+db.projects.length+' methods='+db.methods.length+' minds='+db.mindsets.length);
 
-for(const [r,needle] of [['today','开始做|先选一个项目'],['projects','项目'],['library','搜场景'],['review','每周只改一件事'],['data','备份'],['help','调度器']]){
+for(const [r,needle] of [['today','开始做|先选一个项目'],['projects','项目'],['library','搜场景'],['review','每周只做三个决定'],['data','备份'],['help','调度器'],['goals','年龄段']]){
   loc.hash='#'+r; A.render();
   const html=getEl('view').innerHTML;
   if(!html||html.length<40) throw new Error(r+' empty');
@@ -99,10 +99,17 @@ A.db.profile.lifeGoal='过成能自己调度的人';
 A.db.profile.ages=[{uid:'ag1',age:'28',goal:'能靠作品吃饭',done:'3 个可展示作品',projs:[]}];
 loc.hash='#review'; A.render();
 let rv=getEl('view').innerHTML;
-if(!/人生总目标/.test(rv)) throw new Error('life goal section missing');
-if(!/年龄段目标/.test(rv)) throw new Error('ages section missing');
-if(!/能靠作品吃饭/.test(rv)) throw new Error('age row not rendered');
-console.log('flow: life+age goals OK');
+if(!/本周三个决定/.test(rv)) throw new Error('review decisions missing');
+loc.hash='#goals'; A.render();
+A.db.ages=['25','28'];
+A.db.goalTree={'28':[{uid:'g1',t:'赚到 5 万',done:'到账 5 万',status:'doing',projs:[]}]};
+A.state.curAge='28';
+A.render();
+let gv=getEl('view').innerHTML;
+if(!/人生总目标/.test(gv)) throw new Error('life goal missing');
+if(!/28 岁的目标/.test(gv)) throw new Error('age section missing');
+if(!/赚到 5 万/.test(gv)) throw new Error('goal row missing');
+console.log('flow: goals page OK');
 
 
 A.actions['rt.help']({});
