@@ -74,6 +74,10 @@ V.render = function(){
   return '<div class="pagehead"><h2>复盘</h2><span class="muted">每周只做三个决定</span>'
     +'<button class="helpbtn2" data-act="help.page" data-v="review" title="本页说明">?</button></div>'
 
+    +'<section class="sect"><h3>本周 3 件</h3><div class="list">'+weekRows()+'</div>'
+    +'<div class="cap"><input id="weekInput" placeholder="加一件本周要做的事"><button data-act="rev.week-add">加</button></div>'
+    +'</section>'
+
     +'<section class="sect"><h3>本周三个决定</h3>'
     +'<label class="field"><span>① 删一个：这周哪个项目不做了（填项目名）</span><input id="rv_del" value="'+U.esc(rv.del||'')+'" placeholder="项目名，可空"></label>'
     +'<label class="field"><span>② 改一条：哪个动作不现实，改成什么</span><textarea id="rv_change" rows="2">'+U.esc(rv.change||'')+'</textarea></label>'
@@ -90,10 +94,6 @@ V.render = function(){
 
     +'<section class="sect"><h3>在动 / 停摆</h3><div class="muted">停摆超过 14 天必须处理：归档或重新设当前</div>'
     +projectTable()+'</section>'
-
-    +'<section class="sect"><h3>本周 3 件</h3><div class="list">'+weekRows()+'</div>'
-    +'<div class="cap"><input id="weekInput" placeholder="加一件本周要做的事"><button data-act="rev.week-add">加</button></div>'
-    +'</section>'
 
     +'<section class="sect"><h3>心得（一条一条，按时间倒序）</h3>'
     +'<input id="logInput" placeholder="一句心得，例如：把动作砍到 2 分钟之后，真的开始了">'
