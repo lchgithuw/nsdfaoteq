@@ -169,6 +169,9 @@ A.actions['proj.detail']({id:A.db.current});
 let eh=getEl('mbody').innerHTML;
 if(!/tlevel/.test(eh)) throw new Error('tree editor level label missing');
 if((eh.match(/tnode d/g)||[]).length<2) throw new Error('tree editor depth class missing');
+if(!/addchild/.test(eh)) throw new Error('add child button missing');
+if(!/加一层（阶段）/.test(eh)) throw new Error('root add stage missing');
+if(!/level">阶段/.test(eh)) throw new Error('stage level label wrong');
 A.modal.close();
 console.log('flow: tree editor levels OK');
 

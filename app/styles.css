@@ -377,3 +377,6 @@ textarea{resize:vertical}
 .tkids{margin-left:2px}
 .tkroot{margin-left:0}
 .troot{border-left:0}
+.addchild{display:block;margin:2px 0 4px 4px;font-size:10px;color:var(--dim)}
+.addchild:hover{color:var(--accent)}
+.tnode.d4 .addchild{display:none}
