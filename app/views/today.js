@@ -86,6 +86,12 @@ function focus(p){
     mainD=leaf.d||'';
   }
 
+  // 当前这一步的「内部下一个」：容器 → 它的第一个子项；叶子 → 同层下一项
+  var innerNext=null;
+  if(kids.length){ innerNext=curChild(leaf); }
+  else{ innerNext=nextChild(leaf); }
+
+  // 当前这一步的「完成后下一个」：同层下一项 → 没有就往上找
   var nextLabel='';
   var nxt=nextChild(leaf);
   if(!nxt){
@@ -94,11 +100,8 @@ function focus(p){
   }
   nextLabel=nxt?(U.esc(nxt.t||'')+(nxt.d?' · '+U.esc(nxt.d):'')):'没有了，这是最后一层';
 
-  var parentNext='';
-  if(parent&&parent.items){
-    var pnext=parent.items[(parent.cur||0)+1];
-    parentNext=pnext?U.esc(pnext.t||''):'';
-  }
+  var prevChild=null;
+  if(leaf.items&&leaf.items.length&&(leaf.cur||0)>0) prevChild=leaf.items[leaf.cur-1];
 
   var h='<section class="focus">';
   h+='<div class="fline"><span class="fk">这一段主意</span><span class="fv">'+U.esc(leaf.d||leaf.t||'（还没写）')+'</span></div>';
@@ -107,7 +110,11 @@ function focus(p){
   }
   h+='<div class="fline big"><span class="fk">现在这一步</span><span class="fv">'+U.esc(main)+'</span></div>';
   if(mainD) h+='<div class="fline dim"><span class="fk">这一步要什么</span><span class="fv">'+U.esc(mainD)+'</span></div>';
-  h+='<div class="fline next"><span class="fk">下一个</span><span class="fv">'+nextLabel+'</span></div>';
+  if(innerNext){
+    h+='<div class="fline inner"><span class="fk">'+((leaf.items&&leaf.items.length)?'这一步里面先做':'这一步里下一步')+'</span><span class="fv">'+U.esc(innerNext.t||'')+(innerNext.d?' · '+U.esc(innerNext.d):'')+'</span></div>';
+  }
+  h+='<div class="fline next"><span class="fk">做完之后</span><span class="fv">'+nextLabel+'</span></div>';
+  if(prevChild) h+='<div class="fline dim"><span class="fk">上一步</span><span class="fv">'+U.esc(prevChild.t||'')+'</span></div>';
   if(ntotal) h+='<div class="fline dim"><span class="fk">本层进度</span><span class="fv">'+(ni+1)+' / '+ntotal+'</span></div>';
   h+='</section>';
   return h;
@@ -117,6 +124,7 @@ function focus(p){
 function actions(p){
   var path=pathOf(p);
   var leaf=path[path.length-1];
+  var parent=path.length>1?path[path.length-2]:null;
   var hasKids=(leaf.items||[]).length>0;
   var upNext=nextSiblingPath(path);
   var h='<div class="factions">';
@@ -134,6 +142,11 @@ function actions(p){
   if(upNext){
     h+='<div class="jump">上一层还有：<a data-act="today.advance-level" data-i="'+(path.indexOf(upNext.node))+'">跳到「'+U.esc(upNext.next.t||'')+'」</a></div>';
   }
+  var canBack=(leaf.items&&leaf.items.length)?((leaf.cur||0)>0):((parent&&(parent.cur||0)>0));
+  h+='<div class="actions2">'
+    +'<button class="outline" data-act="today.back"'+(canBack?'':' disabled')+'>← 上一步</button>'
+    +'<button class="outline" data-act="today.advance">下一步 →</button>'
+    +'</div>';
   h+='<div class="after">'
     +'<button data-act="rt.pick">换项目</button>'
     +'<button data-act="today.inbox">记一件（收件箱）</button>'
@@ -246,6 +259,20 @@ App.action('today.advance', function(){
   var ok=advanceLeaf(p);
   if(!ok){ U.toast('这一支到底了'); return; }
   R.complete(); App.saveNow(); App.render();
+});
+function backLeaf(p){
+  var path=pathOf(p);
+  var leaf=path[path.length-1];
+  if(leaf.items&&leaf.items.length&&(leaf.cur||0)>0){ leaf.cur=leaf.cur-1; return true; }
+  if(path.length<2) return false;
+  var parent=path[path.length-2];
+  if((parent.cur||0)>0){ parent.cur=parent.cur-1; return true; }
+  return false;
+}
+App.action('today.back', function(){
+  var p=P.current(); if(!p) return;
+  if(!backLeaf(p)){ U.toast('已经是第一个'); return; }
+  App.saveNow(); App.render();
 });
 App.action('today.advance-level', function(d){
   var p=P.current(); if(!p) return;

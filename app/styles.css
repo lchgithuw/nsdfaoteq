@@ -320,3 +320,5 @@ textarea{resize:vertical}
 .tbtns button:hover{color:var(--accent)}
 .tnode .td{margin-top:4px;font-size:11px}
 #f_tree,.treekids{max-height:none}
+.fline.inner .fv{color:#7fb2ff}
+.outline[disabled]{opacity:.35;cursor:default}

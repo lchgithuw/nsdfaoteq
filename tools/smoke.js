@@ -146,7 +146,8 @@ A.render();
 let h3=getEl('view').innerHTML;
 if(!/ladder/.test(h3)) throw new Error('ladder missing');
 if(!/点 2：投 80 份没回/.test(h3)) throw new Error('tree focus missing');
-if(!/下一个/.test(h3)) throw new Error('tree next missing');
+if(!/做完之后/.test(h3)) throw new Error('tree next missing');
+if(!/上一步/.test(h3)) throw new Error('back button missing');
 const treeBefore=A.proj.current().tree.items[1].cur;
 A.actions['today.advance']({});
 // advance 行为由 today.advance 覆盖，这里不重复断言
