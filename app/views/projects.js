@@ -101,18 +101,18 @@ function edit(id){
     {k:'next',label:'下一步（一句话）'},
     {k:'done',label:'完成标准'},
     {k:'acts',label:'步骤（一行一个）',type:'area',rows:4},
-    {k:'stages',label:'流程（一段一行，可增删/排序）',type:'stages'},
+    {k:'tree',label:'层级（可嵌套：阶段 → 要点）',type:'tree'},
     {k:'minds',label:'关联心态（可多选）',type:'checks',opts:App.db.mindsets.map(function(m){ return {v:m.uid,label:m.name}; })},
     {k:'models',label:'关联思维（可多选）',type:'checks',opts:App.db.models.map(function(m){ return {v:m.uid,label:m.name}; })}
   ],{
     name:vals.name,cat:vals.cat,why:vals.why,entry:vals.entry,next:vals.next,done:vals.done,
     acts:(vals.acts||[]).map(function(a){ return a.t; }).join('\n'),
-    stages:vals.stages||[],
+    tree:vals.tree||(vals.tree0||{t:'',d:'',cur:0,items:[]}),
     minds:vals.minds||[], models:vals.models||[]
   },function(o){
     var p2=id?P.byId(id):null;
     if(!p2){
-      p2={uid:U.uid('p'),name:'',cat:'',why:'',entry:'',next:'',done:'',acts:[],minds:[],archived:false,stages:[],refs:[],src:'手动创建'};
+      p2={uid:U.uid('p'),name:'',cat:'',why:'',entry:'',next:'',done:'',acts:[],minds:[],archived:false,stages:[],tree:null,refs:[],src:'手动创建'};
       App.db.projects.push(p2);
     }
     p2.name=o.name.trim()||'未命名项目';
@@ -123,8 +123,13 @@ function edit(id){
     p2.done=o.done.trim();
     var old={}; (p2.acts||[]).forEach(function(a){ old[a.t]=a.done; });
     p2.acts=o.acts.split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(t){ return {t:t,done:!!old[t]}; });
-    p2.stages=(o.stages||[]).map(function(s){ return {t:s.t,d:s.d}; }).filter(function(s){ return s.t; });
-    p2.stage=Math.min(p2.stage||0,Math.max(0,p2.stages.length-1));
+    var tree=o.tree||{t:'',d:'',cur:0,items:[]};
+    tree.t=tree.t||p2.name;
+    tree.items=(tree.items||[]).filter(function(x){ return x.t; });
+    tree.cur=Math.min(tree.cur||0,Math.max(0,tree.items.length-1));
+    p2.tree=tree;
+    p2.stages=tree.items.map(function(x){ return {t:x.t,d:x.d}; });
+    p2.stage=tree.cur;
     p2.minds=o.minds||[];
     p2.models=o.models||[];
     if(!App.db.current) App.db.current=p2.uid;

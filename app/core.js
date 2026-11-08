@@ -3,7 +3,7 @@
 var App = window.App = window.App || {};
 App.views = {};
 App.actions = {};
-App.LS = 'brensheng.v4';
+App.LS = 'brensheng.v5';
 App.OLD = 'lifeos.v3';
 App.db = null;
 App.state = { fold:'', triage:'', projTab:'current', projQ:'', libTab:'scene', libCat:'', moveMode:'说', libQ:'', libManage:false, libExpand:'' };
@@ -72,7 +72,7 @@ App.save = function(){
 };
 App.migrate = function(d){
   if(!d||typeof d!=='object') throw new Error('数据格式不对');
-  d.v=4;
+  d.v=5;
   d.profile=d.profile||{stage:'',theme:'',start:U.todayKey()};
   d.goals=d.goals||{life:[]};
   d.plans=d.plans||{week:[],day:[]};
@@ -80,6 +80,16 @@ App.migrate = function(d){
   d.projects=(d.projects||[]).map(function(p){
     p.entry=p.entry||''; p.next=p.next||''; p.done=p.done||''; p.archived=!!p.archived;
     p.acts=p.acts||[]; p.minds=p.minds||[]; p.models=p.models||[]; p.stages=p.stages||[]; p.stage=p.stage||0;
+  if(!p.tree){
+    p.tree={t:p.name||'项目',d:p.why||'',cur:0,items:(p.stages||[]).map(function(st){
+      return {t:st.t||'',d:st.d||'',cur:0,items:[]};
+    })};
+  }
+  (function fix(node){
+    node.items=node.items||[];
+    node.cur=Math.max(0,Math.min(node.cur||0,Math.max(0,node.items.length-1)));
+    node.items.forEach(fix);
+  })(p.tree);
     if(!p.next){ var a=p.acts.filter(function(x){ return !x.done; })[0]; p.next=a?a.t:''; }
     return p;
   });
@@ -163,6 +173,32 @@ App.modal = {
     App.modal.isOpen=false;
   }
 };
+function treeKidsHTML(items,depth){
+  if(depth>3) return '';
+  var h='<div class="tkids">';
+  items.forEach(function(it,i){
+    h+='<div class="tnode"><div class="trow"><span class="tidx">'+(i+1)+'</span>'
+      +'<input class="tt" placeholder="名字" value="'+U.esc(it.t||'')+'">'
+      +'<span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
+      +'<button type="button" data-stage-act="tdown">↓</button>'
+      +'<button type="button" data-stage-act="tdel">×</button></span></div>'
+      +'<textarea class="td" rows="2" placeholder="主意 / 大意">'+U.esc(it.d||'')+'</textarea>'
+      +treeKidsHTML(it.items||[],depth+1)
+      +'</div>';
+  });
+  return h+'</div>';
+}
+function readTree(box){
+  var out=[];
+  Array.prototype.forEach.call(box.children,function(node){
+    if(!node.classList||!node.classList.contains('tnode')) return;
+    var t=node.querySelector('.tt'), d=node.querySelector('.td');
+    var kids=node.querySelector('.tkids');
+    var item={t:t?t.value.trim():'',d:d?d.value.trim():'',cur:0,items:kids?readTree(kids):[]};
+    if(item.t) out.push(item);
+  });
+  return out;
+}
 function stageRowHTML(st,i){
   return '<div class="stageRow"><span class="sidx">'+(i+1)+'</span><div class="sfields">'
     +'<input class="s_t" placeholder="这一段做什么" value="'+U.esc(st.t||'')+'">'
@@ -185,6 +221,14 @@ App.form = {
           +f.opts.map(function(o){ return '<label><input type="checkbox" value="'+U.esc(o.v)+'"'+(arr.indexOf(o.v)>=0?' checked':'')+'> '+U.esc(o.label)+'</label>'; }).join('')
           +'</div></div>';
       }
+      if(f.type==='tree'){
+        var t=v||{t:'',d:'',cur:0,items:[]};
+        return '<div class="field"><span>'+U.esc(f.label)+'</span>'
+          +'<input class="tr_t" id="tr_t_'+f.k+'" placeholder="这一层名字（如：第 2 问 / 止血）" value="'+U.esc(t.t||'')+'">'
+          +'<textarea class="tr_d" id="tr_d_'+f.k+'" rows="2" placeholder="这一层的主意：要什么 / 大意">'+U.esc(t.d||'')+'</textarea>'
+          +'<div class="treekids" id="f_'+f.k+'">'+treeKidsHTML(t.items||[],0)+'</div>'
+          +'<button type="button" class="addstage" data-stage-act="addtree" data-k="'+f.k+'">+ 加下一层</button></div>';
+      }
       if(f.type==='stages'){
         var arr=Array.isArray(v)?v:[];
         return '<div class="field"><span>'+U.esc(f.label)+'</span><div class="stageedit" id="f_'+f.k+'">'
@@ -201,7 +245,16 @@ App.form = {
       onSave:function(){
         var o={};
         fields.forEach(function(f){
-          if(f.type==='stages'){
+          if(f.type==='tree'){
+            var tbox=U.$('f_'+f.k);
+            var tT=U.$('tr_t_'+f.k), tD=U.$('tr_d_'+f.k);
+            o[f.k]={
+              t:tT?tT.value.trim():'',
+              d:tD?tD.value.trim():'',
+              cur:0,
+              items:tbox?readTree(tbox):[]
+            };
+          }else if(f.type==='stages'){
             var box=U.$('f_'+f.k);
             o[f.k]=box?Array.prototype.map.call(box.querySelectorAll('.stageRow'),function(row){
               var tt=row.querySelector('.s_t'), dd=row.querySelector('.s_d');
@@ -225,6 +278,21 @@ App.form = {
     var box=k?U.$('f_'+k):btn.closest('.stageedit');
     if(!box) return;
     var row=btn.closest('.stageRow');
+    if(act==='addtree'){
+      var tbox=U.$('f_'+k);
+      if(tbox){
+        var tmp=document.createElement('div');
+        tmp.innerHTML='<div class="tnode"><div class="trow"><span class="tidx">·</span>'
+          +'<input class="tt" placeholder="名字"><span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
+          +'<button type="button" data-stage-act="tdown">↓</button><button type="button" data-stage-act="tdel">×</button></span></div>'
+          +'<textarea class="td" rows="2" placeholder="主意 / 大意"></textarea><div class="tkids"></div></div>';
+        tbox.appendChild(tmp.firstElementChild);
+      }
+      return;
+    }
+    if(act==='tdel'&&row){ row.remove(); return; }
+    if(act==='tup'&&row&&row.previousElementSibling){ box.insertBefore(row,row.previousElementSibling); return; }
+    if(act==='tdown'&&row&&row.nextElementSibling){ box.insertBefore(row.nextElementSibling,row); return; }
     if(act==='add'){
       var tmp=document.createElement('div');
       tmp.innerHTML=stageRowHTML({t:'',d:''},box.querySelectorAll('.stageRow').length);

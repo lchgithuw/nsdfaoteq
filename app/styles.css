@@ -283,3 +283,40 @@ textarea{resize:vertical}
 .astrip button{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 10px}
 .astrip button:hover{color:var(--accent);border-color:var(--accent)}
 .medit{margin-left:auto;font-size:11px;color:var(--dim)}
+
+/* ---------- 层级定位（ladder） ---------- */
+.ladder{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel);margin:14px 0 12px}
+.lad{display:flex;align-items:baseline;gap:8px;font-size:12px;padding:2px 0}
+.ladname{color:var(--dim);font-size:10px;letter-spacing:.5px;min-width:52px}
+.ladtitle{color:var(--muted);flex:1}
+.ladmeta{color:var(--dim);font-size:10px}
+.lad.leaf .ladtitle{color:var(--text);font-weight:600}
+.ladarrow{color:#2a3542;font-size:9px;line-height:1;padding-left:52px}
+.fline{display:flex;gap:10px;padding:7px 0;font-size:13px;line-height:1.55;border-bottom:1px solid #151c24}
+.fline:last-child{border-bottom:0}
+.fline .fk{color:var(--dim);font-size:10px;letter-spacing:.5px;min-width:66px;flex:none;padding-top:2px}
+.fline .fv{color:var(--muted);flex:1;word-break:break-word}
+.fline.big .fv{font-size:20px;font-weight:650;color:var(--text)}
+.fline.next .fv{color:var(--accent)}
+.fline.dim .fv{color:var(--dim);font-size:12px}
+.focus{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 14px}
+.factions{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.factions .after{justify-content:flex-start;margin-top:2px}
+.jump{font-size:11px;color:var(--dim)}
+.jump a{color:var(--accent);cursor:pointer}
+.inbox .item{font-size:12px}
+.inbox .item button{font-size:10px;color:var(--dim)}
+.scene{padding:6px 0;border-bottom:1px solid #151c24;font-size:12px;display:flex;gap:8px}
+.scene b{color:var(--text);font-weight:500;min-width:88px}
+.scene span{color:var(--dim);flex:1}
+
+/* 树编辑器 */
+.treekids{margin-left:14px;border-left:1px solid #223040;padding-left:10px}
+.tnode{margin:8px 0}
+.trow{display:flex;gap:6px;align-items:center}
+.tidx{color:var(--accent);font:10px var(--mono);min-width:14px}
+.trow .tt{flex:1}
+.tbtns button{font-size:10px;color:var(--dim);padding:0 3px}
+.tbtns button:hover{color:var(--accent)}
+.tnode .td{margin-top:4px;font-size:11px}
+#f_tree,.treekids{max-height:none}

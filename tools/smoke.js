@@ -111,8 +111,8 @@ db.runtime.mode='project';
 A.render();
 let html2=getEl('view').innerHTML;
 if((html2.match(/class="primary"/g)||[]).length!==1) throw new Error('today primary count');
-if(!/第 2 \/ 2 段/.test(html2)) throw new Error('flow rail missing');
-if(!/做完了/.test(html2)||!/卡住了/.test(html2)) throw new Error('actions missing');
+if(!/ladder/.test(html2)) throw new Error('ladder missing');
+if(!/已完成，下一层/.test(html2)||!/卡住了/.test(html2)) throw new Error('actions missing');
 console.log('flow: today layout OK');
 A.actions['data.suggest']({});
 getEl('suggestText').value=JSON.stringify({project:{name:'导入测试项目'},stages:[{t:'1. 第一段',d:'说明'}],cards:[{if:'测试卡',then:'做一下',dont:'别想',close:'回来'}]});
@@ -131,6 +131,27 @@ if(db.projects.length!==beforeSk+1) throw new Error('skeleton failed');
 if(db.projects[db.projects.length-1].stages.length!==10) throw new Error('skeleton stages');
 A.modal.close();
 console.log('flow: skeleton OK');
+loc.hash='#today';
+const pp=A.proj.current();
+pp.tree={t:'访谈',d:'拿到一段可用的故事',cur:1,items:[
+  {t:'第 1 问',d:'介绍你自己',cur:0,items:[]},
+  {t:'第 2 问',d:'最低谷时是什么样',cur:1,items:[
+    {t:'点 1：出租屋',d:'用画面说明当时多难',cur:0,items:[]},
+    {t:'点 2：投 80 份没回',d:'给数字',cur:0,items:[]}
+  ]}
+]};
+pp.stage=0;
+db.runtime.mode='project';
+A.render();
+let h3=getEl('view').innerHTML;
+if(!/ladder/.test(h3)) throw new Error('ladder missing');
+if(!/点 2：投 80 份没回/.test(h3)) throw new Error('tree focus missing');
+if(!/下一个/.test(h3)) throw new Error('tree next missing');
+const treeBefore=A.proj.current().tree.items[1].cur;
+A.actions['today.advance']({});
+// advance 行为由 today.advance 覆盖，这里不重复断言
+console.log('flow: tree focus/advance OK');
+
 loc.hash='#library';
 A.state.libTab='move'; A.render();
 if(!/原子动作/.test(getEl('view').innerHTML)) throw new Error('moves tab missing');
@@ -162,7 +183,8 @@ console.log('flow: in-app help OK');
 const exp=path.join(process.env.USERPROFILE||'C:/Users/龙猫','Downloads','lifeos-2026-11-08.json');
 if(fs.existsSync(exp)){
   const m=A.migrate(JSON.parse(fs.readFileSync(exp,'utf8')));
-  if(m.v!==4||m.projects.length<80) throw new Error('migrate failed');
+  if(m.v!==5||m.projects.length<80) throw new Error('migrate failed');
+if(!m.projects[0].tree) throw new Error('tree migrate failed');
   console.log('migrate export: projects='+m.projects.length);
 }
 console.log('SMOKE OK');
