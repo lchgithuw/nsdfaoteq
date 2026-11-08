@@ -102,13 +102,14 @@ function edit(id){
     {k:'done',label:'完成标准'},
     {k:'acts',label:'步骤（一行一个）',type:'area',rows:4},
     {k:'tree',label:'层级（可嵌套：阶段 → 要点）',type:'tree'},
+    {k:'cards',label:'这个项目用哪几张场景卡（可多选）',type:'checks',opts:App.db.methods.filter(function(x){return x.kind==='scene';}).map(function(x){ return {v:x.uid,label:(x.if||'').slice(0,26)}; })},
     {k:'minds',label:'关联心态（可多选）',type:'checks',opts:App.db.mindsets.map(function(m){ return {v:m.uid,label:m.name}; })},
     {k:'models',label:'关联思维（可多选）',type:'checks',opts:App.db.models.map(function(m){ return {v:m.uid,label:m.name}; })}
   ],{
     name:vals.name,cat:vals.cat,why:vals.why,entry:vals.entry,next:vals.next,done:vals.done,
     acts:(vals.acts||[]).map(function(a){ return a.t; }).join('\n'),
     tree:vals.tree||(vals.tree0||{t:'',d:'',cur:0,items:[]}),
-    minds:vals.minds||[], models:vals.models||[]
+    minds:vals.minds||[], models:vals.models||[], cards:vals.cards||[]
   },function(o){
     var p2=id?P.byId(id):null;
     if(!p2){
@@ -131,6 +132,7 @@ function edit(id){
     p2.stages=tree.items.map(function(x){ return {t:x.t,d:x.d}; });
     p2.stage=tree.cur;
     p2.minds=o.minds||[];
+    p2.cards=o.cards||[];
     p2.models=o.models||[];
     if(!App.db.current) App.db.current=p2.uid;
     if(!p2.archived&&App.db.active.indexOf(p2.uid)<0) App.db.active.push(p2.uid);

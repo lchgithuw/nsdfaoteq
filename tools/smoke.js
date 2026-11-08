@@ -157,6 +157,20 @@ if(A.db.paused.indexOf(beforeCur)<0) throw new Error('pause record failed');
 A.actions['today.resume']({id:beforeCur});
 if(A.db.current!==beforeCur) throw new Error('resume failed');
 console.log('flow: preempt/resume OK');
+// 项目选卡
+const pc=A.proj.current();
+pc.cards=[A.db.methods.filter(function(m){return m.kind==='scene'&&!m.locked;})[0].uid];
+A.actions['rt.help']({});
+if(!/场景卡/.test(getEl('mbody').innerHTML)) throw new Error('scoped cards failed');
+A.modal.close();
+console.log('flow: project-picked cards OK');
+
+// 子项目节点渲染
+pc.tree={t:'父',d:'',cur:0,items:[{t:'素材准备',d:'独立子树',cur:0,sub:true,items:[{t:'阶段A',d:'',cur:0,items:[]}]}]};
+A.render();
+if(!/子项目/.test(getEl('view').innerHTML)) throw new Error('sub node view failed');
+console.log('flow: sub-project node OK');
+
 
 A.actions['today.jump']({});
 if(!/今天 3 件/.test(getEl('mbody').innerHTML)) throw new Error('jump failed');

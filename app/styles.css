@@ -414,3 +414,14 @@ textarea{resize:vertical}
 .hk{color:var(--dim);min-width:86px;flex:none;font-size:11px}
 .hv{color:var(--muted);flex:1;word-break:break-word}
 @media print{.nav,.pagehead button{display:none}.app{max-width:none}.hsec{break-inside:avoid}}
+
+
+/* 子项目 */
+.tnode.is-sub{border-left-color:#7fb2ff;background:#101820;border-radius:4px}
+.tnode.is-sub .tlevel{background:#1b2c40;color:#8fc0ff}
+.tnode.is-sub>.trow .tt{color:#cfe2ff}
+.lad.sub .ladname{color:#7fb2ff}
+.lad.sub .ladtitle{color:#cfe2ff}
+.fline.subhint .fv{color:#7fb2ff;font-size:12px}
+.tbtns button[data-stage-act="tsub"]{color:#7fb2ff}
+.tnode.is-sub .tbtns button[data-stage-act="tsub"]{color:#fff;background:#1b2c40;border-radius:3px}

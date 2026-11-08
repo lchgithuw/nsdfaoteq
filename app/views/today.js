@@ -65,8 +65,8 @@ function ladder(p){
     var label=depthName(i);
     var title=n.t||'';
     var meta=(i===0)?('当前项目'):(total?(idx+' / '+total):'');
-    return '<div class="lad d'+i+(i===path.length-1?' leaf':'')+'" style="padding-left:'+(i*20)+'px">'
-      +'<span class="ladname">'+label+'</span>'
+    return '<div class="lad d'+i+(i===path.length-1?' leaf':'')+(n.sub?' sub':'')+'" style="padding-left:'+(i*20)+'px">'
+      +'<span class="ladname">'+(n.sub?'子项目':label)+'</span>'
       +'<span class="ladtitle">'+U.esc(title||'（空）')+'</span>'
       +(meta?'<span class="ladmeta">'+U.esc(meta)+'</span>':'')
       +'</div>';
@@ -119,6 +119,7 @@ function focus(p){
   h+='<div class="fline big"><span class="fk">现在这一步</span><span class="fv">'+U.esc(main)+'</span></div>';
   if(mainD) h+='<div class="fline dim"><span class="fk">这一步要什么</span><span class="fv">'+U.esc(mainD)+'</span></div>';
   h+=nextBlock(path,leaf,parent);
+  if(leaf.sub) h+='<div class="fline subhint"><span class="fk">子项目</span><span class="fv">这是一棵独立的子树：点「下一步」进入它自己的第一层，做完再回父项目。</span></div>';
   if(prevChild) h+='<div class="fline dim"><span class="fk">上一步</span><span class="fv">'+U.esc(prevChild.t||'')+'</span></div>';
   if(ntotal) h+='<div class="fline dim"><span class="fk">本层进度</span><span class="fv">'+(ni+1)+' / '+ntotal+'</span></div>';
   h+='</section>';

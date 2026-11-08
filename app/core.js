@@ -79,7 +79,7 @@ App.migrate = function(d){
   d.plans.week=d.plans.week||[]; d.plans.day=d.plans.day||[];
   d.projects=(d.projects||[]).map(function(p){
     p.entry=p.entry||''; p.next=p.next||''; p.done=p.done||''; p.archived=!!p.archived;
-    p.acts=p.acts||[]; p.minds=p.minds||[]; p.models=p.models||[]; p.stages=p.stages||[]; p.stage=p.stage||0;
+    p.acts=p.acts||[]; p.minds=p.minds||[]; p.models=p.models||[]; p.cards=Array.isArray(p.cards)?p.cards:[]; p.stages=p.stages||[]; p.stage=p.stage||0;
   if(!p.tree){
     p.tree={t:p.name||'项目',d:p.why||'',cur:0,items:(p.stages||[]).map(function(st){
       return {t:st.t||'',d:st.d||'',cur:0,items:[]};
@@ -182,11 +182,12 @@ function canGoDeeper(depth){ return true; }
 function treeKidsHTML(items,depth){
   var h='<div class="tkids tk'+depth+'">';
   items.forEach(function(it,i){
-    h+='<div class="tnode d'+depth+'"><div class="trow">'
-      +'<span class="tlevel">'+depthLabel(depth)+'</span>'
+    h+='<div class="tnode d'+depth+(it.sub?' is-sub':'')+'" data-sub="'+(it.sub?'1':'0')+'"><div class="trow">'
+      +'<span class="tlevel">'+(it.sub?'子项目':depthLabel(depth))+'</span>'
       +'<span class="tidx">'+(i+1)+'</span>'
       +'<input class="tt" placeholder="'+depthHint(depth)+'" value="'+U.esc(it.t||'')+'">'
-      +'<span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
+      +'<span class="tbtns"><button type="button" data-stage-act="tsub" title="标记/取消子项目">子</button>'
+      +'<button type="button" data-stage-act="tup">↑</button>'
       +'<button type="button" data-stage-act="tdown">↓</button>'
       +'<button type="button" data-stage-act="tdel">×</button></span></div>'
       +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'">'+U.esc(it.d||'')+'</textarea>'
@@ -199,10 +200,12 @@ function treeKidsHTML(items,depth){
 function makeNode(depth){
   var t=document.createElement('div');
   t.className='tnode d'+depth;
+  t.setAttribute('data-sub','0');
   t.innerHTML='<div class="trow"><span class="tlevel">'+depthLabel(depth)+'</span>'
     +'<span class="tidx">·</span>'
     +'<input class="tt" placeholder="'+depthHint(depth)+'">'
-    +'<span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
+    +'<span class="tbtns"><button type="button" data-stage-act="tsub" title="标记/取消子项目">子</button>'
+    +'<button type="button" data-stage-act="tup">↑</button>'
     +'<button type="button" data-stage-act="tdown">↓</button>'
     +'<button type="button" data-stage-act="tdel">×</button></span></div>'
     +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'"></textarea>'
@@ -216,7 +219,7 @@ function readTree(box){
     if(!node.classList||!node.classList.contains('tnode')) return;
     var t=node.querySelector('.tt'), d=node.querySelector('.td');
     var kids=node.querySelector('.tkids');
-    var item={t:t?t.value.trim():'',d:d?d.value.trim():'',cur:0,items:kids?readTree(kids):[]};
+    var item={t:t?t.value.trim():'',d:d?d.value.trim():'',cur:0,sub:node.getAttribute('data-sub')==='1',items:kids?readTree(kids):[]};
     if(item.t) out.push(item);
   });
   return out;
@@ -321,6 +324,14 @@ App.form = {
       kids.appendChild(makeNode(depth+1));
       var ac=tnode.querySelector('.addchild');
       if(ac) ac.textContent='+ 加一层（'+depthLabel(depth+1)+'）';
+      return;
+    }
+    if(act==='tsub'&&tnode){
+      var isSub=tnode.getAttribute('data-sub')==='1';
+      tnode.setAttribute('data-sub',isSub?'0':'1');
+      tnode.classList.toggle('is-sub',!isSub);
+      var lv=tnode.querySelector('.tlevel');
+      if(lv) lv.textContent=isSub?depthLabel(parseInt((tnode.className.match(/d(\d+)/)||[0,1])[1],10)):'子项目';
       return;
     }
     if(act==='tdel'&&tnode){ tnode.remove(); return; }

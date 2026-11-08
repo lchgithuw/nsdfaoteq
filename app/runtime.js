@@ -87,8 +87,9 @@ R.helpHTML = function(){
   var cur=P.current();
   var all=(App.db.methods||[]).filter(function(m){ return m.kind==='scene'; });
   var sys=all.filter(function(m){ return m.locked; });
-  var mine=all.filter(function(m){ return !m.locked&&(!m.proj||(cur&&m.proj===cur.uid)); });
-  var other=all.filter(function(m){ return !m.locked&&m.proj&&(!cur||m.proj!==cur.uid); });
+  var picked=(cur&&cur.cards)||[];
+  var mine=all.filter(function(m){ return !m.locked&&picked.indexOf(m.uid)>=0; });
+  var other=all.filter(function(m){ return !m.locked&&picked.indexOf(m.uid)<0; });
   var h='<div class="help">';
   h+='<h4>先判断状态</h4>';
   h+='<p class="muted">执行 / 生活 / 过渡 / 应急 / 未知。先判断现在属于哪一种，再选动作。</p>';
@@ -113,9 +114,9 @@ R.helpHTML = function(){
     }).join('');
   }
   if(other.length){
-    h+='<h4 class="dimhead">其他项目的卡</h4>';
-    h+=other.map(function(m){
-      return '<div class="pcard dim"><b>'+U.esc(m.if||'')+'</b><div class="muted">'+U.esc((App.proj.byId(m.proj)||{}).name||'?')+'</div></div>';
+    h+='<h4 class="dimhead">还没选进这个项目的卡（去项目详情勾选）</h4>';
+    h+=other.slice(0,8).map(function(m){
+      return '<div class="pcard dim"><b>'+U.esc(m.if||'')+'</b></div>';
     }).join('');
   }
   h+='</div>';
