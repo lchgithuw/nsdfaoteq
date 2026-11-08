@@ -51,6 +51,7 @@ function rows(){
         var names=(x.moves||[]).map(moveName).filter(Boolean);
         detail='<div class="ldetail">'
           +'<div class="muted">用到的原子动作：'+(names.length?U.esc(names.join(' + ')):'未关联')+'</div>'
+          +(x.proj?'<div class="muted">只对项目：'+U.esc((App.proj.byId(x.proj)||{}).name||'?')+'</div>':'')
           +(x.dont?'<div class="muted">不做：'+U.esc(x.dont)+'</div>':'')
           +(x.close?'<div class="muted">收尾：'+U.esc(x.close)+'</div>':'')
           +'</div>';
@@ -188,9 +189,10 @@ function formFor(kind,item){
     {k:'then',label:'第一动作',type:'area',rows:2},
     {k:'dont',label:'不做什么',type:'area',rows:2},
     {k:'close',label:'收尾',type:'area',rows:2},
-    {k:'cat',label:'分类'},
+    {k:'cat',label:'分类（安全/社交/执行/项目内…）'},
+    {k:'proj',label:'只对这个项目生效（留空=全局）',type:'select',opts:[{v:'',label:'全局'}].concat(App.db.projects.filter(function(x){return !x.archived;}).slice(0,80).map(function(x){return {v:x.uid,label:x.name};}))},
     {k:'moves',label:'用到的原子动作',type:'checks',opts:moveOpts()}
-  ],vals:{if:t.if||'',then:t.then||'',dont:t.dont||'',close:t.close||'',cat:t.cat||'场景',moves:t.moves||[]}};
+  ],vals:{if:t.if||'',then:t.then||'',dont:t.dont||'',close:t.close||'',cat:t.cat||'场景',proj:t.proj||'',moves:t.moves||[]}};
 }
 function typeNow(){ return App.state.libTab; }
 function findAny(id){
@@ -205,7 +207,7 @@ function add(){
   if(App.state.libCat) f.vals.cat=App.state.libCat;
   App.form.open(f.title,f.fields,f.vals,function(o){
     var x={uid:U.uid('m'),refs:[]};
-    if(kind==='scene'){ x.kind='scene'; x.cat=o.cat.trim()||'场景'; x.if=o.if.trim(); x.then=o.then.trim(); x.dont=o.dont.trim(); x.close=o.close.trim(); x.moves=o.moves||[]; App.db.methods.push(x); }
+    if(kind==='scene'){ x.kind='scene'; x.cat=o.cat.trim()||'场景'; x.if=o.if.trim(); x.then=o.then.trim(); x.dont=o.dont.trim(); x.close=o.close.trim(); x.moves=o.moves||[]; x.proj=o.proj||''; App.db.methods.push(x); }
     if(kind==='move'){ x.kind='move'; x.mode=o.mode||'说'; x.name=o.name.trim()||'未命名'; x.if=o.if.trim(); x.then=o.then.trim(); App.db.methods.push(x); }
     if(kind==='mind'){ x.cat=o.cat.trim(); x.name=o.name.trim(); x.one=o.one.trim(); x.raw=o.raw.trim(); x.how=o.how.trim(); App.db.mindsets.push(x); }
     if(kind==='model'){ x.cat=o.cat.trim(); x.name=o.name.trim(); x.one=o.one.trim(); x.use=o.use.trim(); App.db.models.push(x); }
@@ -217,7 +219,7 @@ function edit(id){
   if(!item) return;
   var f=formFor(kind,item);
   App.form.open(f.title,f.fields,f.vals,function(o){
-    if(kind==='scene'){ item.cat=o.cat.trim()||'场景'; item.if=o.if.trim(); item.then=o.then.trim(); item.dont=o.dont.trim(); item.close=o.close.trim(); item.moves=o.moves||[]; }
+    if(kind==='scene'){ item.cat=o.cat.trim()||'场景'; item.if=o.if.trim(); item.then=o.then.trim(); item.dont=o.dont.trim(); item.close=o.close.trim(); item.moves=o.moves||[]; item.proj=o.proj||''; }
     if(kind==='move'){ item.mode=o.mode||'说'; item.name=o.name.trim()||'未命名'; item.if=o.if.trim(); item.then=o.then.trim(); }
     if(kind==='mind'){ item.cat=o.cat.trim(); item.name=o.name.trim(); item.one=o.one.trim(); item.raw=o.raw.trim(); item.how=o.how.trim(); }
     if(kind==='model'){ item.cat=o.cat.trim(); item.name=o.name.trim(); item.one=o.one.trim(); item.use=o.use.trim(); }

@@ -146,6 +146,18 @@ if(!/今日卡/.test(getEl('mbody').innerHTML)) throw new Error('export card fai
 A.modal.close();
 A.modal.close();
 console.log('flow: today card export OK');
+A.actions['today.preempt']({});
+if(!/先保存现场/.test(getEl('mbody').innerHTML)) throw new Error('preempt modal failed');
+A.modal.close();
+const other=A.db.projects.filter(function(x){return !x.archived&&x.uid!==A.db.current;})[0];
+const beforeCur=A.db.current;
+A.actions['today.preempt-to']({id:other.uid});
+if(A.db.current!==other.uid) throw new Error('preempt switch failed');
+if(A.db.paused.indexOf(beforeCur)<0) throw new Error('pause record failed');
+A.actions['today.resume']({id:beforeCur});
+if(A.db.current!==beforeCur) throw new Error('resume failed');
+console.log('flow: preempt/resume OK');
+
 A.actions['today.jump']({});
 if(!/今天 3 件/.test(getEl('mbody').innerHTML)) throw new Error('jump failed');
 A.modal.close();

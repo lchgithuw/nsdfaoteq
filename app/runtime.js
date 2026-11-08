@@ -84,9 +84,11 @@ function ensureSysCards(){
 
 R.helpHTML = function(){
   ensureSysCards();
-  var cards=(App.db.methods||[]).filter(function(m){ return m.kind==='scene'; });
-  var sys=cards.filter(function(m){ return m.locked; });
-  var mine=cards.filter(function(m){ return !m.locked; });
+  var cur=P.current();
+  var all=(App.db.methods||[]).filter(function(m){ return m.kind==='scene'; });
+  var sys=all.filter(function(m){ return m.locked; });
+  var mine=all.filter(function(m){ return !m.locked&&(!m.proj||(cur&&m.proj===cur.uid)); });
+  var other=all.filter(function(m){ return !m.locked&&m.proj&&(!cur||m.proj!==cur.uid); });
   var h='<div class="help">';
   h+='<h4>先判断状态</h4>';
   h+='<p class="muted">执行 / 生活 / 过渡 / 应急 / 未知。先判断现在属于哪一种，再选动作。</p>';
@@ -98,7 +100,7 @@ R.helpHTML = function(){
       +(m.close?'<div class="muted">收尾：'+U.esc(m.close)+'</div>':'')
       +'</div>';
   }).join('');
-  h+='<h4>场景卡</h4>';
+  h+='<h4>场景卡'+(cur?('（'+U.esc(cur.name)+'）'):'')+'</h4>';
   if(!mine.length){
     h+='<p class="muted">还没有自己的场景卡。去「库 → 场景」新增，写清：触发 / 第一动作 / 不做什么 / 收尾。</p>';
   }else{
@@ -110,11 +112,23 @@ R.helpHTML = function(){
         +'</div>';
     }).join('');
   }
+  if(other.length){
+    h+='<h4 class="dimhead">其他项目的卡</h4>';
+    h+=other.map(function(m){
+      return '<div class="pcard dim"><b>'+U.esc(m.if||'')+'</b><div class="muted">'+U.esc((App.proj.byId(m.proj)||{}).name||'?')+'</div></div>';
+    }).join('');
+  }
   h+='</div>';
   return h;
 };
 
 /* 快捷动作：从“现在怎么办”直接进收件箱 / 生活 */
+App.action('rt.add-project-card', function(){
+  App.modal.close();
+  App.go('library');
+  App.state.libTab='scene';
+  setTimeout(function(){ App.actions['lib.add'](); },50);
+});
 App.action('rt.to-inbox', function(){
   App.modal.close();
   var t=prompt('先记下来（一句话）');

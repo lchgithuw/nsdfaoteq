@@ -38,6 +38,15 @@ function leafOf(project){
 function depthName(i){ return ['项目','阶段','要点','句子','槽'][i]||('第'+(i+1)+'层'); }
 
 /* ---------- 顶部 ---------- */
+function pausedBar(){
+  var db=App.db;
+  var list=(db.paused||[]).filter(function(id){ return P.byId(id); });
+  if(!list.length) return '';
+  return '<div class="pausedbar">暂停中：'+list.slice(0,3).map(function(id){
+    var p=P.byId(id);
+    return '<button data-act="today.resume" data-id="'+id+'">'+U.esc(p.name)+'</button>';
+  }).join('')+'</div>';
+}
 function top(){
   var mode=App.db.runtime.mode;
   return '<div class="topline">'
@@ -178,6 +187,7 @@ function actions(p){
   h+='<div class="after">'
     +'<button data-act="rt.pick">换项目</button>'
     +'<button data-act="today.jump">跳到…</button>'
+    +'<button data-act="today.preempt">被更紧急的打断</button>'
     +'<button data-act="today.inbox">记一件（收件箱）</button>'
     +'<button data-act="today.export">导出今日卡</button>'
     +'<button data-act="proj.detail" data-id="'+p.uid+'">改这一层</button>'
@@ -260,6 +270,7 @@ V.render = function(){
       +'</section>';
   }
   return top()
+    +pausedBar()
     +ladder(p)
     +focus(p)
     +actions(p)
@@ -320,6 +331,47 @@ App.action('today.stage', function(d){
 });
 
 /* ---------- 收件箱 ---------- */
+App.action('today.preempt', function(){
+  var db=App.db, cur=P.current();
+  var cand=db.projects.filter(function(x){ return !x.archived&&(!cur||x.uid!==cur.uid); }).slice(0,20);
+  var h='<div class="jumpbox">';
+  h+='<div class="jh">先保存现场</div>';
+  h+='<div class="muted">当前项目「'+U.esc(cur?cur.name:'无')+'」会暂停，不会丢；回来接着做。</div>';
+  h+='<div class="jh">切到哪个更紧急的？</div>';
+  h+=cand.length?cand.map(function(x){ return '<button data-act="today.preempt-to" data-id="'+x.uid+'">'+U.esc(x.name)+'</button>'; }).join(''):'<span class="muted">没有别的项目</span>';
+  h+='<div class="jh">或者</div>';
+  h+='<button data-act="today.inbox">先记下来，不切</button>';
+  h+='</div>';
+  App.modal.open({title:'被更紧急的事打断',body:h});
+});
+App.action('today.preempt-to', function(d){
+  var db=App.db, cur=P.current();
+  if(cur){
+    cur.paused=true;
+    cur.pausedAt=Date.now();
+    if(db.paused.indexOf(cur.uid)<0) db.paused.unshift(cur.uid);
+  }
+  var p=P.byId(d.id);
+  if(!p) return;
+  db.current=p.uid;
+  p.paused=false;
+  db.paused=db.paused.filter(function(x){ return x!==p.uid; });
+  if(db.active.indexOf(p.uid)<0) db.active.push(p.uid);
+  App.saveNow(); App.modal.close(); App.render(); U.toast('已切到「'+p.name+'」');
+});
+App.action('today.resume', function(d){
+  var db=App.db, cur=P.current();
+  var id=d.id||db.paused[0];
+  if(!id) return;
+  if(cur){ cur.paused=true; if(db.paused.indexOf(cur.uid)<0) db.paused.unshift(cur.uid); }
+  var p=P.byId(id);
+  if(!p) return;
+  db.current=p.uid;
+  p.paused=false;
+  db.paused=db.paused.filter(function(x){ return x!==p.uid; });
+  if(db.active.indexOf(p.uid)<0) db.active.push(p.uid);
+  App.saveNow(); App.modal.close(); App.render(); U.toast('回到「'+p.name+'」');
+});
 App.action('today.jump', function(){
   var db=App.db;
   var plan=(db.plans.day||[]).filter(function(x){ return !x.done; });

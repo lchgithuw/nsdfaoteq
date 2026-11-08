@@ -94,6 +94,7 @@ App.migrate = function(d){
     return p;
   });
   d.active=d.active||[];
+  d.paused=d.paused||[];
   d.mindsets=d.mindsets||[]; d.models=d.models||[]; d.methods=d.methods||[];
   d.inbox=d.inbox||[]; d.diary=d.diary||{}; d.wins=d.wins||{};
   d.meta=d.meta||{};
