@@ -74,7 +74,7 @@ function ladder(p){
     var title=n.t||'';
     var meta=(i===0)?('当前项目'):(total?(idx+' / '+total):'');
     return '<div class="lad d'+i+(i===path.length-1?' leaf':'')+'" style="padding-left:'+(i*20)+'px">'
-      +'<span class="ladname">'+(n.link?'链接':label)+'</span>'
+      +'<span class="ladname">'+label+'</span>'
       +'<span class="ladtitle">'+U.esc(title||'（空）')+'</span>'
       +(meta?'<span class="ladmeta">'+U.esc(meta)+'</span>':'')
       +'</div>';
@@ -119,10 +119,6 @@ function focus(p){
   var prevChild=null;
   if(leaf.items&&leaf.items.length&&(leaf.cur||0)>0) prevChild=leaf.items[leaf.cur-1];
 
-  var leaf0=path[path.length-1];
-  if(leaf0&&leaf0.link){
-    return '<div class="factions"><button class="primary" data-act="today.open-link" data-id="'+leaf0.link+'">打开「'+(P.byId(leaf0.link)?P.byId(leaf0.link).name:'已删除')+'」</button></div>';
-  }
   if(path.length===1){
     return '<section class="focus"><div class="fline"><span class="fk">提示</span><span class="fv">这个项目还没有任何层级。去项目详情加第一层。</span></div>'
       +'<div class="fline"><a data-act="proj.detail" data-id="'+p.uid+'">去项目详情加层级</a></div></section>';
@@ -314,17 +310,6 @@ function advanceLeaf(p){
   if(up){ up.node.cur=up.idx; return true; }
   return false;
 }
-App.action('today.open-link', function(d){
-  var p=P.byId(d.id);
-  if(!p){ U.toast('这个项目已删除'); return; }
-  var cur=P.current();
-  if(cur&&cur.uid!==p.uid){ cur.paused=true; if(App.db.paused.indexOf(cur.uid)<0) App.db.paused.unshift(cur.uid); }
-  App.db.current=p.uid;
-  p.paused=false;
-  App.db.paused=App.db.paused.filter(function(x){ return x!==p.uid; });
-  if(App.db.active.indexOf(p.uid)<0) App.db.active.push(p.uid);
-  App.saveNow(); App.render(); U.toast('已打开「'+p.name+'」');
-});
 App.action('today.advance', function(){
   var p=P.current(); if(!p) return;
   if(!advanceLeaf(p)){ U.toast('这一支到底了'); return; }

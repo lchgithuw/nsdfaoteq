@@ -94,6 +94,16 @@ A.actions['rev.save']({});
 const wk=Object.keys(db.review.weeks)[0];
 if(!wk||db.review.weeks[wk].done!=='做成了 A') throw new Error('review failed');
 console.log('flow: review OK');
+// 人生目标 + 年龄段
+A.db.profile.lifeGoal='过成能自己调度的人';
+A.db.profile.ages=[{uid:'ag1',age:'28',goal:'能靠作品吃饭',done:'3 个可展示作品',projs:[]}];
+loc.hash='#review'; A.render();
+let rv=getEl('view').innerHTML;
+if(!/人生总目标/.test(rv)) throw new Error('life goal section missing');
+if(!/年龄段目标/.test(rv)) throw new Error('ages section missing');
+if(!/能靠作品吃饭/.test(rv)) throw new Error('age row not rendered');
+console.log('flow: life+age goals OK');
+
 
 A.actions['rt.help']({});
 if(!/场景卡/.test(getEl('mbody').innerHTML)) throw new Error('help failed');
@@ -211,16 +221,7 @@ if(!/level">阶段/.test(eh)) throw new Error('stage level label wrong');
 
 A.modal.close();
 console.log('flow: tree editor levels OK');
-// 链接节点：数据层 + 打开
-const curL=A.proj.current();
-const otherP=A.db.projects.filter(function(x){return !x.archived&&x.uid!==curL.uid;})[0];
-curL.tree={t:'父',d:'',cur:0,items:[{t:'素材准备',d:'',cur:0,link:otherP.uid,linkName:otherP.name,items:[]}]};
-curL.focusSub=null;
-A.render();
-A.actions['today.open-link']({id:otherP.uid});
-if(A.db.current!==otherP.uid) throw new Error('open link failed');
-if(A.db.paused.indexOf(curL.uid)<0) throw new Error('link open did not pause parent');
-console.log('flow: link project OK');
+
 
 // 空名字节点保存后不丢（检查 readTree 过滤条件）
 const proj=A.proj.current();

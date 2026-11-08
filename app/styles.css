@@ -430,9 +430,13 @@ textarea{resize:vertical}
 .addsub:hover{color:#a8ccff}
 .subsub{display:inline-block;margin:2px 0 4px 6px;font-size:10px;color:#7fb2ff}
 
-.tnode.has-link{border-left-color:#7fb2ff}
-.tnode.has-link .tlevel{background:#1b2c40;color:#8fc0ff}
-.tlinkinfo{font-size:10px;color:#7fb2ff;margin:4px 0}
-.tlinkbox{font-size:10px;color:var(--dim);margin:4px 0 0;font-style:italic}
-.linkpick{display:block;width:100%;text-align:left;font-size:12px;color:var(--muted);padding:5px 8px;border:1px solid var(--line);border-radius:4px;margin:3px 0}
-.linkpick:hover{color:var(--accent);border-color:var(--accent)}
+
+/* 年龄段目标 */
+.agerow{border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0;background:#0c1015}
+.agerowtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.agerowtop b{color:var(--accent);font-size:12px;min-width:56px}
+.agerowtop input{flex:1;min-width:120px;font-size:12px;padding:5px 8px}
+.agbtns{display:flex;gap:2px}
+.agbtns button{font-size:10px;color:var(--dim);padding:0 3px}
+.agproj{margin-top:6px;font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.aglink{font-size:10px;color:var(--accent);border:1px solid var(--line);border-radius:3px;padding:1px 6px}
