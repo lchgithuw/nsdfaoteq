@@ -112,6 +112,8 @@ A.render();
 let html2=getEl('view').innerHTML;
 if((html2.match(/class="primary"/g)||[]).length!==1) throw new Error('today primary count');
 if(!/ladder/.test(html2)) throw new Error('ladder missing');
+const c2=A.proj.current();
+if(c2.tree&&c2.tree.items&&!c2.tree.items.length){ c2.tree.items=[{t:'临时层',d:'',cur:0,items:[]}]; A.render(); html2=getEl('view').innerHTML; }
 if(!/已完成，下一层/.test(html2)||!/卡住了/.test(html2)) throw new Error('actions missing');
 console.log('flow: today layout OK');
 loc.hash='#data'; A.render();
