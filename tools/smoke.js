@@ -114,6 +114,15 @@ if((html2.match(/class="primary"/g)||[]).length!==1) throw new Error('today prim
 if(!/ladder/.test(html2)) throw new Error('ladder missing');
 if(!/已完成，下一层/.test(html2)||!/卡住了/.test(html2)) throw new Error('actions missing');
 console.log('flow: today layout OK');
+loc.hash='#data'; A.render();
+A.actions['data.demo']({});
+const demo=A._onSave();
+if(!A.db.projects.some(function(x){return x.uid==='p_interview_demo';})) throw new Error('demo import failed');
+const dp=A.proj.byId('p_interview_demo');
+if(!dp.tree||dp.tree.items.length!==4) throw new Error('demo tree missing');
+if(A.db.current!=='p_interview_demo') throw new Error('demo not current');
+console.log('flow: interview demo OK');
+
 A.actions['data.suggest']({});
 getEl('suggestText').value=JSON.stringify({project:{name:'导入测试项目'},stages:[{t:'1. 第一段',d:'说明'}],cards:[{if:'测试卡',then:'做一下',dont:'别想',close:'回来'}]});
 A._onSave();
