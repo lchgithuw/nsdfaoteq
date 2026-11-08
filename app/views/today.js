@@ -274,21 +274,73 @@ function below(){
   return h;
 }
 
+
+/* ---------- 项目只读卡 ---------- */
+function projCard(p){
+  var db=App.db;
+  var pr=P.progress(p);
+  var tags=(p.tags||[]).length?p.tags.join(' / '):'—';
+  var goals=(p.goals||[]).map(function(gid){
+    var found=null;
+    Object.keys(db.goalTree||{}).forEach(function(age){
+      (db.goalTree[age]||[]).forEach(function(g){ if(g.uid===gid) found=g; });
+    });
+    return found?found.t:null;
+  }).filter(Boolean);
+  var h='<section class="projcard">';
+  h+='<div class="pc-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span>'
+    +'<span class="pc-edit" data-act="proj.detail" data-id="'+p.uid+'">编辑</span></div>';
+  if(p.why) h+='<div class="pc-line"><i>为什么</i><span>'+U.esc(p.why)+'</span></div>';
+  h+='<div class="pc-line"><i>年龄段</i><span>'+U.esc(tags)+'</span></div>';
+  if(goals.length) h+='<div class="pc-line"><i>目标</i><span>'+goals.map(function(g){return '<span class="tag">'+U.esc(g)+'</span>';}).join(' ')+'</span></div>';
+  h+='<div class="pc-line"><i>入口</i><span>'+(p.entry?U.esc(p.entry):'<em>未写</em>')+'</span></div>';
+  h+='<div class="pc-line"><i>下一步</i><span>'+(P.next(p)?U.esc(P.next(p)):'<em>未写</em>')+'</span></div>';
+  h+='<div class="pc-line"><i>进度</i><span>'+pr.done+'/'+pr.total+' 步 · 完成标准：'+(p.done?U.esc(p.done):'<em>未写</em>')+'</span></div>';
+  if((p.assets||[]).length) h+='<div class="pc-line"><i>素材</i><span>'+p.assets.map(function(a){ return U.esc(a.t); }).join('、')+'</span></div>';
+  if((p.outputs||[]).length) h+='<div class="pc-line"><i>产出</i><span>'+p.outputs.map(function(a){ return U.esc(a.t); }).join('、')+'</span></div>';
+  h+='</section>';
+  return h;
+}
+/* ---------- 候选项目列表 ---------- */
+function candList(cur){
+  var db=App.db;
+  var arr=db.active.map(P.byId).filter(function(x){ return x&&!x.archived; });
+  var rest=db.projects.filter(function(x){ return !x.archived&&db.active.indexOf(x.uid)<0; }).slice(0,8);
+  function row(x){
+    var isCur=cur&&x.uid===cur.uid;
+    return '<div class="candrow'+(isCur?' cur':'')+'" data-act="today.switch" data-id="'+x.uid+'">'
+      +'<span class="candname">'+U.esc(x.name)+'</span>'
+      +'<span class="candnext">'+U.esc(P.next(x)||'未设置下一步')+'</span>'
+      +(isCur?'<span class="tag">当前</span>':'')+'</div>';
+  }
+  return '<aside class="cands"><div class="candhead">切换项目<span class="muted">'+arr.length+' 个在跑</span></div>'
+    +arr.map(row).join('')
+    +(rest.length?'<div class="candhead">候选<span class="muted">'+rest.length+'</span></div>'+rest.map(row).join(''):'')
+    +'<div class="cap"><button data-act="proj.new">+ 新项目</button></div>'
+    +'</aside>';
+}
+
 V.render = function(){
   var db=App.db;
   if(db.runtime.mode==='life') return top()+life()+below();
   var p=P.current();
   if(!p){
-    return top()+'<section class="focus">'
+    return top()+'<div class="twocol"><div class="tcol-left"><section class="focus">'
       +'<p class="howto">先选一个项目</p>'
       +'<button class="primary" data-act="rt.pick">去项目页选一个</button>'
-      +'</section>';
+      +'</section></div>'+candList(null)+'</div>';
   }
   return top()
     +pausedBar()
+    +'<div class="twocol">'
+    +'<div class="tcol-left">'
+    +projCard(p)
     +ladder(p)
     +focus(p)
     +actions(p)
+    +'</div>'
+    +candList(p)
+    +'</div>'
     +(App.state.fold==='inbox'?inboxPanel():'')
     +below();
 };
@@ -310,6 +362,16 @@ function advanceLeaf(p){
   if(up){ up.node.cur=up.idx; return true; }
   return false;
 }
+App.action('today.switch', function(d){
+  if(!P.byId(d.id)) return;
+  var cur=P.current();
+  if(cur&&cur.uid!==d.id){ cur.paused=true; if(App.db.paused.indexOf(cur.uid)<0) App.db.paused.unshift(cur.uid); }
+  App.db.current=d.id;
+  var p=P.byId(d.id); if(p) p.paused=false;
+  App.db.paused=App.db.paused.filter(function(x){ return x!==d.id; });
+  if(App.db.active.indexOf(d.id)<0) App.db.active.push(d.id);
+  App.saveNow(); App.render();
+});
 App.action('today.advance', function(){
   var p=P.current(); if(!p) return;
   if(!advanceLeaf(p)){ U.toast('这一支到底了'); return; }

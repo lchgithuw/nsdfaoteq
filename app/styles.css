@@ -483,3 +483,28 @@ textarea{resize:vertical}
 .logrow button{color:var(--dim);font-size:12px}
 .helpbtn2{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:50%;width:20px;height:20px;line-height:1}
 .helpbtn2:hover{color:var(--accent);border-color:var(--accent)}
+
+/* 今日两栏 */
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;margin:14px 0}
+@media(max-width:900px){.twocol{grid-template-columns:1fr}.cands{order:2}}
+.tcol-left{min-width:0;display:flex;flex-direction:column;gap:12px}
+
+/* 项目只读卡 */
+.projcard{background:#0f141a;border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:8px;padding:12px 14px}
+.pc-head{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.pc-head b{font-size:15px;color:var(--text)}
+.pc-edit{margin-left:auto;font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:1px 6px;cursor:pointer}
+.pc-edit:hover{color:var(--accent);border-color:var(--accent)}
+.pc-line{display:flex;gap:8px;font-size:11px;line-height:1.7;padding:2px 0}
+.pc-line i{font-style:normal;color:var(--dim);min-width:44px;flex:none;font-size:10px;padding-top:1px}
+.pc-line span{color:var(--muted);flex:1;word-break:break-word}
+.pc-line em{color:var(--dim);font-style:normal}
+
+/* 候选列表 */
+.cands{background:#0f141a;border:1px solid var(--line);border-radius:8px;padding:10px}
+.candhead{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.5px;color:var(--dim);margin:6px 0 4px}
+.candrow{padding:6px 8px;border-radius:5px;cursor:pointer;border:1px solid transparent}
+.candrow:hover{background:#151b22;border-color:var(--line)}
+.candrow.cur{background:#151b22;border-color:var(--accent)}
+.candname{display:block;font-size:12px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.candnext{display:block;font-size:10px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}

@@ -175,6 +175,13 @@ if(!/今日卡/.test(getEl('mbody').innerHTML)) throw new Error('export card fai
 A.modal.close();
 A.modal.close();
 console.log('flow: today card export OK');
+if(!/twocol/.test(getEl('view').innerHTML)) throw new Error('two column missing');
+if(!/切换项目/.test(getEl('view').innerHTML)) throw new Error('candidate list missing');
+const c1=A.db.projects.filter(function(x){return !x.archived;})[1];
+A.actions['today.switch']({id:c1.uid});
+if(A.db.current!==c1.uid) throw new Error('switch failed');
+console.log('flow: today switch OK');
+
 A.actions['today.preempt']({});
 if(!/先保存现场/.test(getEl('mbody').innerHTML)) throw new Error('preempt modal failed');
 A.modal.close();
