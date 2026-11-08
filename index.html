@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>编程我的人生</title>
+<link rel="stylesheet" href="app/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <a class="brand" href="#today">编程我的人生</a>
+    <nav>
+      <a href="#today" data-r="today">今日</a>
+      <a href="#projects" data-r="projects">项目</a>
+      <a href="#library" data-r="library">库</a>
+      <a href="#review" data-r="review">复盘</a>
+      <a href="#data" data-r="data">数据</a>
+      <button class="helpbtn" id="helpBtn" title="怎么用">?</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="modal" id="modal">
+  <div class="mh"><h3 id="mtitle"></h3><button id="mclose">×</button></div>
+  <div id="mbody"></div>
+  <div class="mf" id="mfoot"><button id="mcancel">取消</button><button id="msave">保存</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data/seed.js"></script>
+<script src="data/projects_auto.js"></script>
+<script src="data/exec_rules.js"></script>
+<script src="data/meta_packs.js"></script>
+<script src="data/exec_guide.js"></script>
+<script src="data/atoms.js"></script>
+<script src="data/taxonomy.js"></script>
+<script src="data/moves.js"></script>
+<script src="app/core.js"></script>
+<script src="app/runtime.js"></script>
+<script src="app/views/today.js"></script>
+<script src="app/views/projects.js"></script>
+<script src="app/views/library.js"></script>
+<script src="app/views/review.js"></script>
+<script src="app/views/data.js"></script>
+<script src="app/main.js"></script>
+</body>
+</html>

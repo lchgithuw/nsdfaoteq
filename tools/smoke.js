@@ -1,0 +1,181 @@
+﻿/* 无浏览器冒烟：最小 DOM 桩，跑 boot + 五页 + 关键动作 + 迁移 */
+const fs=require('fs'), path=require('path'), vm=require('vm');
+const root=path.resolve(__dirname,'..');
+
+function El(id){
+  this.id=id||''; this._html=''; this.textContent=''; this.value=''; this.className='';
+  this.style={}; this.children=[]; this.files=[]; this.tagName='DIV';
+  this.classList={add(){},remove(){},toggle(){}};
+}
+El.prototype={
+  set innerHTML(v){ this._html=v; },
+  get innerHTML(){ return this._html; },
+  addEventListener(){}, removeEventListener(){},
+  querySelector(){ return new El('q'); },
+  querySelectorAll(){ return []; },
+  appendChild(){}, remove(){}, click(){}, focus(){},
+  getAttribute(){ return null; }, setAttribute(){},
+  closest(){ return null; }
+};
+const els={};
+function getEl(id){ if(!els[id]) els[id]=new El(id); return els[id]; }
+const store=new Map();
+const loc={pathname:'/C:/x/编程我的人生/index.html',hash:'#today',reload(){}};
+const document={
+  getElementById:getEl,
+  querySelectorAll(){ return []; },
+  querySelector(){ return new El('q'); },
+  createElement(){ return new El('new'); },
+  addEventListener(){},
+  body:new El('body')
+};
+const win={ document, location:loc, localStorage:{
+  getItem(k){ return store.has(k)?store.get(k):null; },
+  setItem(k,v){ store.set(k,String(v)); },
+  removeItem(k){ store.delete(k); }
+}, scrollTo(){}, addEventListener(){}, setTimeout(){ return 0; }, setInterval(){ return 0; }, clearTimeout(){},
+Blob:function(a){ this.size=Buffer.byteLength(a[0]||''); },
+URL:{createObjectURL(){return 'blob:x'},revokeObjectURL(){}},
+FileReader:function(){}, alert(){}, confirm(){return true;} };
+win.window=win;
+const ctx=vm.createContext(win);
+
+for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/data.js','app/main.js']){
+  vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+}
+const A=win.__APP;
+if(!A) throw new Error('boot failed');
+const db=A.db;
+A.modal.close();
+console.log('boot: projects='+db.projects.length+' methods='+db.methods.length+' minds='+db.mindsets.length);
+
+for(const [r,needle] of [['today','开始做|先选一个项目'],['projects','项目'],['library','搜做法'],['review','每周只改一件事'],['data','备份']]){
+  loc.hash='#'+r; A.render();
+  const html=getEl('view').innerHTML;
+  if(!html||html.length<40) throw new Error(r+' empty');
+  if(!new RegExp(needle).test(html)) throw new Error(r+' missing: '+needle);
+  console.log(r+': '+html.length+' chars OK');
+}
+
+loc.hash='#today';
+if(!db.current) db.current=db.projects[0].uid;
+const p=A.proj.byId(db.current);
+p.entry='打开文档写一句'; p.next='写第 1 段';
+A.render();
+A.actions['rt.start']({});
+if(!db.runtime.timer) throw new Error('start failed');
+A.actions['rt.complete']({});
+if(db.runtime.timer) throw new Error('complete did not stop timer');
+console.log('flow: start/complete OK');
+
+A.state.fold='inbox'; A.render();
+getEl('capInput').value='测试收件箱';
+A.actions['today.cap-add']({});
+if(!db.inbox.length) throw new Error('capture failed');
+console.log('flow: capture OK');
+
+A.state.fold='plan'; A.render();
+getEl('planInput').value='测试今日';
+A.actions['today.plan-add']({});
+if(!db.plans.day.length) throw new Error('plan add failed');
+console.log('flow: plan OK');
+
+A.actions['proj.detail']({id:p.uid});
+getEl('f_name').value='改过的项目名';
+A._onSave();
+if(A.proj.byId(p.uid).name!=='改过的项目名') throw new Error('project edit failed');
+A.modal.close();
+console.log('flow: project edit OK');
+
+loc.hash='#review'; A.render();
+getEl('rv_done').value='做成了 A';
+getEl('rv_change').value='只改 B';
+A.actions['rev.save']({});
+const wk=Object.keys(db.review.weeks)[0];
+if(!wk||db.review.weeks[wk].done!=='做成了 A') throw new Error('review failed');
+console.log('flow: review OK');
+
+A.actions['rt.help']({});
+if(!/场景卡/.test(getEl('mbody').innerHTML)) throw new Error('help failed');
+A.modal.close();
+console.log('flow: help OK');
+
+A.actions['rt.mode']({v:'life'});
+if(db.runtime.mode!=='life') throw new Error('life mode failed');
+console.log('flow: life mode OK');
+
+loc.hash='#today';
+p.stages=[{t:'第一段',d:'说明一'},{t:'第二段',d:'说明二'}];
+p.stage=1; p.next='做第二段';
+db.runtime.mode='project';
+A.render();
+let html2=getEl('view').innerHTML;
+if((html2.match(/class="primary"/g)||[]).length!==1) throw new Error('today primary count');
+if(!/第 2 \/ 2 段/.test(html2)) throw new Error('flow rail missing');
+if(!/做完了/.test(html2)||!/卡住了/.test(html2)) throw new Error('actions missing');
+console.log('flow: today layout OK');
+A.actions['data.suggest']({});
+getEl('suggestText').value=JSON.stringify({project:{name:'导入测试项目'},stages:[{t:'1. 第一段',d:'说明'}],cards:[{if:'测试卡',then:'做一下',dont:'别想',close:'回来'}]});
+A._onSave();
+if(!db.projects.some(function(x){return x.name==='导入测试项目';})) throw new Error('suggest project failed');
+if(!db.methods.some(function(x){return x.kind==='scene'&&x.if==='测试卡';})) throw new Error('suggest card failed');
+A.modal.close();
+console.log('flow: suggest import OK');
+
+var beforeSk=db.projects.length;
+A.actions['proj.methods']({});
+if(!/通用流程/.test(getEl('mbody').innerHTML)) throw new Error('methods modal');
+A.modal.close();
+A.actions['proj.skeleton']({});
+if(db.projects.length!==beforeSk+1) throw new Error('skeleton failed');
+if(db.projects[db.projects.length-1].stages.length!==10) throw new Error('skeleton stages');
+A.modal.close();
+console.log('flow: skeleton OK');
+loc.hash='#library';
+A.state.libTab='move'; A.render();
+if(!/通用动作/.test(getEl('view').innerHTML)) throw new Error('moves tab missing');
+if(db.methods.filter(function(x){return x.kind==='move';}).length<8) throw new Error('moves not seeded');
+console.log('flow: universal moves OK');
+loc.hash='#library'; A.render();
+A.state.libTab='method'; A.state.libManage=true; A.render();
+const before=db.methods.length;
+A.actions['lib.add']({});
+getEl('f_kind').value='trigger';
+getEl('f_cat').value='测试';
+getEl('f_if').value='测试触发';
+getEl('f_then').value='测试动作';
+A._onSave();
+if(db.methods.length!==before+1) throw new Error('library add failed');
+const added=db.methods[db.methods.length-1];
+A.actions['lib.edit']({id:added.uid});
+getEl('f_then').value='改后的动作';
+A._onSave();
+if(added.then!=='改后的动作') throw new Error('library edit failed');
+A.actions['lib.del']({id:added.uid});
+if(db.methods.length!==before) throw new Error('library delete failed');
+console.log('flow: library CRUD OK');
+
+A.help.open();
+if(!/怎么用/.test(getEl('mbody').innerHTML)) throw new Error('help doc failed');
+A.modal.close();
+console.log('flow: in-app help OK');
+
+const exp=path.join(process.env.USERPROFILE||'C:/Users/龙猫','Downloads','lifeos-2026-11-08.json');
+if(fs.existsSync(exp)){
+  const m=A.migrate(JSON.parse(fs.readFileSync(exp,'utf8')));
+  if(m.v!==4||m.projects.length<80) throw new Error('migrate failed');
+  console.log('migrate export: projects='+m.projects.length);
+}
+console.log('SMOKE OK');
+
+
+
+
+
+
+
+
+
+
+
+

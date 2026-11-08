@@ -1,0 +1,53 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>编程我的人生 · Life OS</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <nav class="nav">
+    <div class="brand">编程我的人生<span>LIFE OS</span></div>
+    <a href="#today" data-r="today">今日<span class="n" id="n-today"></span></a>
+    <a href="#wins" data-r="wins">成功日记</a>
+    <a href="#goals" data-r="goals">目标与计划</a>
+    <a href="#projects" data-r="projects">项目</a>
+    <div class="sep"></div>
+    <a href="#minds" data-r="minds">心态</a>
+    <a href="#models" data-r="models">思维</a>
+    <a href="#methods" data-r="methods">做法</a>
+    <div class="sep"></div>
+    <a href="#library" data-r="library">资料库</a>
+    <a href="#system" data-r="system">体系 / 数据</a>
+  </nav>
+  <main class="main" id="view"></main>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="modal" id="modal">
+  <h3 id="mtitle"></h3>
+  <div id="mfields"></div>
+  <div class="ft"><button class="btn" id="mcancel">取消</button><button class="btn pri" id="msave">保存</button></div>
+</div>
+<aside class="drawer" id="drawer">
+  <div class="dh"><div><div class="m" id="dm"></div><div class="t" id="dt"></div></div><button class="x" id="dx">×</button></div>
+  <div class="db" id="db"></div>
+</aside>
+
+<script src="../data/seed.js"></script>
+<script src="../data/projects_auto.js"></script>
+<script src="../data/exec_rules.js"></script>
+<script src="../data/meta_packs.js"></script>
+<script src="../data/exec_guide.js"></script>
+<script src="../data/atoms.js"></script>
+<script src="../data/taxonomy.js"></script>
+<script src="app.js"></script>
+<script>if(!location.hash) location.hash='#today';</script>
+</body>
+</html>
+
+
+
+
