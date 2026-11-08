@@ -173,16 +173,22 @@ App.modal = {
     App.modal.isOpen=false;
   }
 };
+function depthLabel(d){ return ['项目','阶段','段落','句子','槽'][d]||('第'+(d+1)+'层'); }
+function depthHint(d){
+  return ['这一件事的名字','这一段干什么','这一段讲什么','这一句什么功能','这一句里填什么'][d]||'';
+}
 function treeKidsHTML(items,depth){
-  if(depth>3) return '';
-  var h='<div class="tkids">';
+  if(depth>4) return '';
+  var h='<div class="tkids tk'+depth+'">';
   items.forEach(function(it,i){
-    h+='<div class="tnode"><div class="trow"><span class="tidx">'+(i+1)+'</span>'
-      +'<input class="tt" placeholder="名字" value="'+U.esc(it.t||'')+'">'
+    h+='<div class="tnode d'+depth+'"><div class="trow">'
+      +'<span class="tlevel">'+depthLabel(depth+1)+'</span>'
+      +'<span class="tidx">'+(i+1)+'</span>'
+      +'<input class="tt" placeholder="'+(depthHint(depth+1)||'名字')+'" value="'+U.esc(it.t||'')+'">'
       +'<span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
       +'<button type="button" data-stage-act="tdown">↓</button>'
       +'<button type="button" data-stage-act="tdel">×</button></span></div>'
-      +'<textarea class="td" rows="2" placeholder="主意 / 大意">'+U.esc(it.d||'')+'</textarea>'
+      +'<textarea class="td" rows="2" placeholder="'+(depthHint(depth+1)||'主意')+'">'+U.esc(it.d||'')+'</textarea>'
       +treeKidsHTML(it.items||[],depth+1)
       +'</div>';
   });
@@ -224,10 +230,13 @@ App.form = {
       if(f.type==='tree'){
         var t=v||{t:'',d:'',cur:0,items:[]};
         return '<div class="field"><span>'+U.esc(f.label)+'</span>'
-          +'<input class="tr_t" id="tr_t_'+f.k+'" placeholder="这一层名字（如：第 2 问 / 止血）" value="'+U.esc(t.t||'')+'">'
-          +'<textarea class="tr_d" id="tr_d_'+f.k+'" rows="2" placeholder="这一层的主意：要什么 / 大意">'+U.esc(t.d||'')+'</textarea>'
-          +'<div class="treekids" id="f_'+f.k+'">'+treeKidsHTML(t.items||[],0)+'</div>'
-          +'<button type="button" class="addstage" data-stage-act="addtree" data-k="'+f.k+'">+ 加下一层</button></div>';
+          +'<div class="tnode d0 troot"><div class="trow">'
+          +'<span class="tlevel">项目</span>'
+          +'<input class="tr_t" id="tr_t_'+f.k+'" placeholder="项目名字" value="'+U.esc(t.t||'')+'"></div>'
+          +'<textarea class="tr_d" id="tr_d_'+f.k+'" rows="2" placeholder="主线：这件事要拿到什么">'+U.esc(t.d||'')+'</textarea>'
+          +'<div class="treekids tkroot" id="f_'+f.k+'">'+treeKidsHTML(t.items||[],0)+'</div>'
+          +'<button type="button" class="addstage" data-stage-act="addtree" data-k="'+f.k+'">+ 加一层（阶段）</button>'
+          +'</div></div>';
       }
       if(f.type==='stages'){
         var arr=Array.isArray(v)?v:[];

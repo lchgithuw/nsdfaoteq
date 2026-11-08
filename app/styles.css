@@ -349,3 +349,31 @@ textarea{resize:vertical}
 .nextgroup{border:1px solid var(--line);border-radius:6px;margin:10px 0 4px;padding:6px 10px;background:#0c1015}
 .ngtitle{font-size:10px;letter-spacing:1px;color:var(--dim);margin-bottom:2px}
 .nextgroup .fline{border-bottom:0;padding:4px 0}
+
+/* ---------- 层级编辑器：每层一张卡，5 层不同色 ---------- */
+.tnode{border-left:2px solid #3a4656;padding-left:10px;margin:8px 0 8px 8px;border-radius:2px}
+.tnode .trow{display:flex;gap:6px;align-items:center}
+.tlevel{font-size:9px;letter-spacing:1px;padding:1px 6px;border-radius:3px;flex:none}
+.tnode.d0{border-left-color:#e9a23b;background:#12181f;padding:10px 10px 10px 12px;margin-left:0}
+.tnode.d0>.trow .tlevel,.tnode .trow .tlevel{}
+.tnode.d0 .tlevel{background:#e9a23b;color:#14100a;font-weight:700}
+.tnode.d1{border-left-color:#c98a2e}
+.tnode.d1 .tlevel{background:#2b2214;color:#e0a24e}
+.tnode.d2{border-left-color:#6b7a8c}
+.tnode.d2 .tlevel{background:#1a212a;color:#93a1b3}
+.tnode.d3{border-left-color:#4a5563}
+.tnode.d3 .tlevel{background:#161c24;color:#6f7c8c}
+.tnode.d4{border-left-color:#333d4a}
+.tnode.d4 .tlevel{background:#141a21;color:#556170}
+.tnode.d0 .tt{font-size:14px;font-weight:600}
+.tnode.d1 .tt{font-size:13px}
+.tnode.d2 .tt{font-size:12px}
+.tnode.d3 .tt{font-size:12px}
+.tnode.d4 .tt{font-size:11px;color:var(--muted)}
+.tnode.d0>.td{font-size:12px}
+.tnode.d1>.td{font-size:11px}
+.tnode.d2>.td{font-size:10.5px}
+.tnode.d3>.td,.tnode.d4>.td{font-size:10px;min-height:34px}
+.tkids{margin-left:2px}
+.tkroot{margin-left:0}
+.troot{border-left:0}

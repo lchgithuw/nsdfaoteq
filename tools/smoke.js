@@ -164,6 +164,14 @@ A.actions['today.advance']({});
 // advance 行为由 today.advance 覆盖，这里不重复断言
 console.log('flow: tree focus/advance OK');
 
+loc.hash='#projects'; A.render();
+A.actions['proj.detail']({id:A.db.current});
+let eh=getEl('mbody').innerHTML;
+if(!/tlevel/.test(eh)) throw new Error('tree editor level label missing');
+if((eh.match(/tnode d/g)||[]).length<2) throw new Error('tree editor depth class missing');
+A.modal.close();
+console.log('flow: tree editor levels OK');
+
 loc.hash='#library';
 A.state.libTab='move'; A.render();
 if(!/原子动作/.test(getEl('view').innerHTML)) throw new Error('moves tab missing');
