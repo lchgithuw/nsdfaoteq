@@ -175,13 +175,9 @@ App.modal = {
 };
 function depthLabel(d){ return ['项目','阶段','段落','句子','槽'][d]||('第'+(d+1)+'层'); }
 function depthHint(d){
-  return ['这一件事的名字','这一段干什么','这一段讲什么','这一句什么功能','这一句里填什么'][d]||'';
+  return ['这一件事的名字','这一段干什么','这一段讲什么','这一句什么功能','这一句里填什么'][d]||'再往下写一层';
 }
-function depthLabel(d){ return ['项目','阶段','段落','句子','槽'][d]||('第'+(d+1)+'层'); }
-function depthHint(d){
-  return ['这一件事的名字','这一段干什么','这一段讲什么','这一句什么功能','这一句里填什么'][d]||'名字';
-}
-function canGoDeeper(depth){ return depth<4; }
+function canGoDeeper(depth){ return true; }
 function treeKidsHTML(items,depth){
   var h='<div class="tkids tk'+depth+'">';
   items.forEach(function(it,i){
@@ -210,7 +206,7 @@ function makeNode(depth){
     +'<button type="button" data-stage-act="tdel">×</button></span></div>'
     +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'"></textarea>'
     +'<div class="tkids tk'+depth+'"></div>'
-    +(depth<4?'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>':'');
+    +'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>';
   return t;
 }
 function readTree(box){
@@ -303,25 +299,36 @@ App.form = {
   stageAction: function(btn){
     var act=btn.getAttribute('data-stage-act');
     var k=btn.getAttribute('data-k');
-    var box=k?U.$('f_'+k):btn.closest('.stageedit');
-    if(!box) return;
-    var row=btn.closest('.stageRow');
+    var tbtn=btn.closest ? btn.closest('.trow') : null;
+    var tnode=btn.closest ? btn.closest('.tnode') : null;
     if(act==='addtree'){
-      var tbox=U.$('f_'+k);
-      if(tbox) tbox.appendChild(makeNode(1));
+      var rootKids=U.$('f_'+k);
+      if(rootKids) rootKids.appendChild(makeNode(1));
       return;
     }
     if(act==='addchild'){
-      var kids=row?row.querySelector('.tkids'):null;
-      if(kids){
-        var d=parseInt(row.className.replace(/[^0-9]/g,''),10)||1;
-        if(d<4) kids.appendChild(makeNode(d+1));
+      if(!tnode) return;
+      var depth=parseInt((tnode.className.match(/d(\d+)/)||[0,1])[1],10)||1;
+      var kids=tnode.querySelector('.tkids');
+      if(!kids){
+        kids=document.createElement('div');
+        kids.className='tkids tk'+depth;
+        var td=tnode.querySelector('.td');
+        if(td && td.nextSibling) tnode.insertBefore(kids,td.nextSibling);
+        else tnode.appendChild(kids);
       }
+      kids.appendChild(makeNode(depth+1));
+      var ac=tnode.querySelector('.addchild');
+      if(ac) ac.textContent='+ 加一层（'+depthLabel(depth+1)+'）';
       return;
     }
-    if(act==='tdel'&&row){ row.remove(); return; }
-    if(act==='tup'&&row&&row.previousElementSibling){ box.insertBefore(row,row.previousElementSibling); return; }
-    if(act==='tdown'&&row&&row.nextElementSibling){ box.insertBefore(row.nextElementSibling,row); return; }
+    if(act==='tdel'&&tnode){ tnode.remove(); return; }
+    if(act==='tup'&&tnode&&tnode.previousElementSibling){ tnode.parentNode.insertBefore(tnode,tnode.previousElementSibling); return; }
+    if(act==='tdown'&&tnode&&tnode.nextElementSibling){ tnode.parentNode.insertBefore(tnode.nextElementSibling,tnode); return; }
+
+    var box=k?U.$('f_'+k):btn.closest('.stageedit');
+    if(!box) return;
+    var row=btn.closest('.stageRow');
     if(act==='add'){
       var tmp=document.createElement('div');
       tmp.innerHTML=stageRowHTML({t:'',d:''},box.querySelectorAll('.stageRow').length);

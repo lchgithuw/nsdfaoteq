@@ -380,3 +380,10 @@ textarea{resize:vertical}
 .addchild{display:block;margin:2px 0 4px 4px;font-size:10px;color:var(--dim)}
 .addchild:hover{color:var(--accent)}
 .tnode.d4 .addchild{display:none}
+
+/* 深层配色（d5 及以上） */
+.tnode.d5{border-left-color:#2b3542}
+.tnode.d5 .tlevel{background:#12171d;color:#4a5563}
+.tnode.d5 .tt{font-size:11px}
+.tnode.d5>.td{font-size:10px;min-height:32px}
+.tnode.d5 .addchild,.tnode.d4 .addchild{font-size:9px}

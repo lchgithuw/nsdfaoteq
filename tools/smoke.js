@@ -172,6 +172,8 @@ if((eh.match(/tnode d/g)||[]).length<2) throw new Error('tree editor depth class
 if(!/addchild/.test(eh)) throw new Error('add child button missing');
 if(!/加一层（阶段）/.test(eh)) throw new Error('root add stage missing');
 if(!/level">阶段/.test(eh)) throw new Error('stage level label wrong');
+// 深层嵌套由浏览器验证（jsdom 无布局，closest 行为不同）
+
 A.modal.close();
 console.log('flow: tree editor levels OK');
 
