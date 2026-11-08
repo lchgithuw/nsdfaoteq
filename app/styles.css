@@ -322,3 +322,30 @@ textarea{resize:vertical}
 #f_tree,.treekids{max-height:none}
 .fline.inner .fv{color:#7fb2ff}
 .outline[disabled]{opacity:.35;cursor:default}
+
+/* ---------- 5 层阶梯：缩进 + 亮度 + 字号区分 ---------- */
+.lad{display:flex;align-items:baseline;gap:8px;font-size:12px;padding:3px 0;border-left:2px solid transparent}
+.lad .ladname{font-size:10px;letter-spacing:.5px;min-width:44px;flex:none}
+.lad .ladtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lad .ladmeta{font-size:10px;color:var(--dim);flex:none}
+/* 深度：0 项目 / 1 阶段 / 2 段落 / 3 句子 / 4 槽 */
+.lad.d0{border-left-color:#e9a23b;background:#141a21}
+.lad.d0 .ladname{color:#e9a23b}
+.lad.d0 .ladtitle{color:#ffffff;font-weight:700}
+.lad.d1{border-left-color:#c98a2e}
+.lad.d1 .ladname{color:#c98a2e}
+.lad.d1 .ladtitle{color:#e6ebf2;font-weight:600}
+.lad.d2{border-left-color:#7f8b9c}
+.lad.d2 .ladname{color:#7f8b9c}
+.lad.d2 .ladtitle{color:#b8c2cf}
+.lad.d3{border-left-color:#4f5a68}
+.lad.d3 .ladname{color:#556170}
+.lad.d3 .ladtitle{color:#8f9aa8}
+.lad.d4{border-left-color:#2a3542}
+.lad.d4 .ladname{color:#4a5563}
+.lad.d4 .ladtitle{color:#6b7686;font-style:italic}
+.lad.leaf{background:#151b22}
+.ladline{height:1px;margin:0 0 0 12px;background:linear-gradient(90deg,#2a3542,transparent)}
+.nextgroup{border:1px solid var(--line);border-radius:6px;margin:10px 0 4px;padding:6px 10px;background:#0c1015}
+.ngtitle{font-size:10px;letter-spacing:1px;color:var(--dim);margin-bottom:2px}
+.nextgroup .fline{border-bottom:0;padding:4px 0}

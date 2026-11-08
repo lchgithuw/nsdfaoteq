@@ -52,18 +52,17 @@ function top(){
 function ladder(p){
   var path=pathOf(p);
   var rows=path.map(function(n,i){
-    var child=curChild(n);
     var idx=(n.cur||0)+1, total=(n.items||[]).length;
     var label=depthName(i);
     var title=n.t||'';
     var meta=(i===0)?('当前项目'):(total?(idx+' / '+total):'');
-    return '<div class="lad'+(i===path.length-1?' leaf':'')+'">'
+    return '<div class="lad d'+i+(i===path.length-1?' leaf':'')+'" style="padding-left:'+(i*20)+'px">'
       +'<span class="ladname">'+label+'</span>'
       +'<span class="ladtitle">'+U.esc(title||'（空）')+'</span>'
       +(meta?'<span class="ladmeta">'+U.esc(meta)+'</span>':'')
       +'</div>';
   });
-  return '<div class="ladder">'+rows.join('<div class="ladarrow">↓</div>')+'</div>';
+  return '<div class="ladder">'+rows.join('<div class="ladline"></div>')+'</div>';
 }
 
 /* ---------- 当前这一层 ---------- */
@@ -110,13 +109,42 @@ function focus(p){
   }
   h+='<div class="fline big"><span class="fk">现在这一步</span><span class="fv">'+U.esc(main)+'</span></div>';
   if(mainD) h+='<div class="fline dim"><span class="fk">这一步要什么</span><span class="fv">'+U.esc(mainD)+'</span></div>';
-  if(innerNext){
-    h+='<div class="fline inner"><span class="fk">'+((leaf.items&&leaf.items.length)?'这一步里面先做':'这一步里下一步')+'</span><span class="fv">'+U.esc(innerNext.t||'')+(innerNext.d?' · '+U.esc(innerNext.d):'')+'</span></div>';
-  }
-  h+='<div class="fline next"><span class="fk">做完之后</span><span class="fv">'+nextLabel+'</span></div>';
+  h+=nextBlock(path,leaf,parent);
   if(prevChild) h+='<div class="fline dim"><span class="fk">上一步</span><span class="fv">'+U.esc(prevChild.t||'')+'</span></div>';
   if(ntotal) h+='<div class="fline dim"><span class="fk">本层进度</span><span class="fv">'+(ni+1)+' / '+ntotal+'</span></div>';
   h+='</section>';
+  return h;
+}
+
+/* 做完之后：同时给出 下一个槽 / 下一个句子 / 下一个段落 / 下一阶段，没有的写“无” */
+function nextBlock(path,leaf,parent){
+  var sibNext=nextChild(leaf);
+  var upNext=nextSiblingPath(path.slice(0,path.length-1));
+  var upNext2=parent?nextSiblingPath(path.slice(0,path.length-1)):null;
+
+  function fmt(n){ return n?('「'+(n.t||'')+'」'+(n.d?' · '+n.d:'')):'无'; }
+
+  // 同层下一个 = 下一个槽（若当前是槽）/ 下一个句子 / 下一个段落
+  var same=fmt(sibNext);
+  // 上一层下一个
+  var up=upNext?fmt(upNext.next):'无';
+  // 再上一层
+  var up2='';
+  if(path.length>2){
+    var grand=nextSiblingPath(path.slice(0,path.length-2));
+    up2=grand?fmt(grand.next):'无';
+  }
+
+  var sameLabel = leaf.items&&leaf.items.length ? '内部下一个' : '下一个（同层）';
+  var upLabel = path.length>1 ? ('下一个「'+depthName(path.length-2)+'」') : '';
+  var up2Label = path.length>2 ? ('下一个「'+depthName(path.length-3)+'」') : '';
+
+  var h='<div class="nextgroup">';
+  h+='<div class="ngtitle">做完之后</div>';
+  h+='<div class="fline next"><span class="fk">'+sameLabel+'</span><span class="fv">'+U.esc(same)+'</span></div>';
+  if(upLabel) h+='<div class="fline next"><span class="fk">'+upLabel+'</span><span class="fv">'+U.esc(up)+'</span></div>';
+  if(up2Label) h+='<div class="fline next dim"><span class="fk">'+up2Label+'</span><span class="fv">'+U.esc(up2)+'</span></div>';
+  h+='</div>';
   return h;
 }
 

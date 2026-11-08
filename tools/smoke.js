@@ -156,6 +156,8 @@ let h3=getEl('view').innerHTML;
 if(!/ladder/.test(h3)) throw new Error('ladder missing');
 if(!/点 2：投 80 份没回/.test(h3)) throw new Error('tree focus missing');
 if(!/做完之后/.test(h3)) throw new Error('tree next missing');
+if(!/下一个（同层）|内部下一个/.test(h3)) throw new Error('next layers missing');
+if((h3.match(/lad d/g)||[]).length<2) throw new Error('ladder depth classes missing');
 if(!/上一步/.test(h3)) throw new Error('back button missing');
 const treeBefore=A.proj.current().tree.items[1].cur;
 A.actions['today.advance']({});
