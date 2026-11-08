@@ -255,12 +255,11 @@ function inboxPanel(){
 }
 
 /* ---------- 下方信息 ---------- */
-function below(){
+function todaySide(){
   var db=App.db;
   var plan=db.plans.day||[];
   var done=plan.filter(function(x){ return x.done; }).length;
-  var h='<div class="below">';
-  h+='<section class="panelbox"><div class="boxhead"><span>今天还要做</span><span>'+done+'/'+plan.length+'</span></div>'
+  var h='<section class="panelbox"><div class="boxhead"><span>今天 3 件</span><span>'+done+'/'+plan.length+'</span></div>'
     +'<div class="list">'+plan.map(function(x,i){
       return '<div class="chk" data-act="today.plan-toggle" data-i="'+i+'"><span class="boxmark'+(x.done?' on':'')+'"></span>'
         +'<span class="txt'+(x.done?' done':'')+'">'+U.esc(x.t)+'</span>'
@@ -268,13 +267,10 @@ function below(){
     }).join('')+(plan.length?'':'<div class="muted">还没有</div>')+'</div>'
     +'<div class="cap"><input id="planInput" placeholder="加一件"><button data-act="today.plan-add">加</button></div></section>';
   h+='<section class="panelbox"><div class="boxhead"><span>今天记一行</span><span>可选</span></div>'
-    +'<textarea id="diaryText" rows="2" placeholder="做了什么，结果是什么">'+U.esc(db.diary[U.todayKey()]||'')+'</textarea>'
+    +'<textarea id="diaryText" rows="4" placeholder="做了什么，结果是什么">'+U.esc(db.diary[U.todayKey()]||'')+'</textarea>'
     +'<div class="cap"><button data-act="today.diary-save">保存</button></div></section>';
-  h+='</div>';
   return h;
 }
-
-
 /* ---------- 项目只读卡 ---------- */
 function projCard(p){
   var db=App.db;
@@ -322,27 +318,31 @@ function candList(cur){
 
 V.render = function(){
   var db=App.db;
-  if(db.runtime.mode==='life') return top()+life()+below();
+  if(db.runtime.mode==='life') return top()+'<div class="todaygrid"><aside class="tgl-left">'+candList(null)+'</aside><main class="tgl-mid">'+life()+'</main><aside class="tgl-right">'+todaySide()+'</aside></div>';
   var p=P.current();
   if(!p){
-    return top()+'<div class="twocol"><div class="tcol-left"><section class="focus">'
+    return top()+'<div class="todaygrid">'
+      +'<aside class="tgl-left">'+candList(null)+'</aside>'
+      +'<main class="tgl-mid"><section class="focus">'
       +'<p class="howto">先选一个项目</p>'
       +'<button class="primary" data-act="rt.pick">去项目页选一个</button>'
-      +'</section></div>'+candList(null)+'</div>';
+      +'</section></main><aside class="tgl-right">'+todaySide()+'</aside></div>';
   }
   return top()
     +pausedBar()
-    +'<div class="twocol">'
-    +'<div class="tcol-left">'
+    +'<div class="todaygrid">'
+    +'<aside class="tgl-left">'+candList(p)+'</aside>'
+    +'<main class="tgl-mid">'
     +projCard(p)
     +ladder(p)
     +focus(p)
     +actions(p)
+    +'</main>'
+    +'<aside class="tgl-right">'
+    +todaySide()
+    +'</aside>'
     +'</div>'
-    +candList(p)
-    +'</div>'
-    +(App.state.fold==='inbox'?inboxPanel():'')
-    +below();
+    +(App.state.fold==='inbox'?inboxPanel():'');
 };
 V.bind = function(){
   var cap=U.$('capInput');

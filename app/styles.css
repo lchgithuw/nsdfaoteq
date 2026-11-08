@@ -79,7 +79,6 @@ input,textarea,select{font:inherit}
 .diag p{margin:4px 0 0}
 
 /* 三块下方信息 */
-.below{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:18px 0}
 @media(max-width:760px){.below{grid-template-columns:1fr}}
 .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
 .boxhead{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--muted);margin-bottom:8px}
@@ -485,7 +484,6 @@ textarea{resize:vertical}
 .helpbtn2:hover{color:var(--accent);border-color:var(--accent)}
 
 /* 今日两栏 */
-.twocol{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;margin:14px 0}
 @media(max-width:900px){.twocol{grid-template-columns:1fr}.cands{order:2}}
 .tcol-left{min-width:0;display:flex;flex-direction:column;gap:12px}
 
@@ -508,3 +506,14 @@ textarea{resize:vertical}
 .candrow.cur{background:#151b22;border-color:var(--accent)}
 .candname{display:block;font-size:12px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .candnext{display:block;font-size:10px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+
+
+/* 今日三栏：左候选 / 中主区 / 右今天 */
+.app{max-width:1400px}
+.todaygrid{display:grid;grid-template-columns:240px minmax(0,1fr) 260px;gap:18px;align-items:start;margin:14px 0}
+@media(max-width:1200px){.todaygrid{grid-template-columns:200px minmax(0,1fr)}.tgl-right{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+@media(max-width:820px){.todaygrid{grid-template-columns:1fr}.tgl-right{grid-template-columns:1fr}}
+.tgl-left,.tgl-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tgl-mid{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tgl-left .cands,.tgl-right .panelbox{background:#0f141a;border:1px solid var(--line);border-radius:8px;padding:10px}
+.tgl-left .candhead{margin-top:2px}
