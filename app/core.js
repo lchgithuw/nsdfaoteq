@@ -182,16 +182,19 @@ function canGoDeeper(depth){ return true; }
 function treeKidsHTML(items,depth){
   var h='<div class="tkids tk'+depth+'">';
   items.forEach(function(it,i){
-    h+='<div class="tnode d'+depth+'"><div class="trow">'
-      +'<span class="tlevel">'+depthLabel(depth)+'</span>'
+    h+='<div class="tnode d'+depth+(it.link?' has-link':'')+'"><div class="trow">'
+      +'<span class="tlevel">'+(it.link?'链接':'')+depthLabel(depth)+'</span>'
       +'<span class="tidx">'+(i+1)+'</span>'
       +'<input class="tt" placeholder="'+depthHint(depth)+'" value="'+U.esc(it.t||'')+'">'
-      +'<span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
+      +'<span class="tbtns"><button type="button" data-stage-act="tlink" title="链接到另一个项目">链</button>'
+      +'<button type="button" data-stage-act="tup">↑</button>'
       +'<button type="button" data-stage-act="tdown">↓</button>'
       +'<button type="button" data-stage-act="tdel">×</button></span></div>'
       +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'">'+U.esc(it.d||'')+'</textarea>'
+      +(it.link?'<div class="tlinkinfo">→ 链接到项目：'+U.esc(it.linkName||it.link)+'</div>':'')
+      +(it.link?'':'<div class="tlinkbox">这一层已链接到另一个项目，进度看那个项目。</div>')
       +treeKidsHTML(it.items||[],depth+1)
-      +'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>'
+      +(it.link?'':'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>')
       +'</div>';
   });
   return h+'</div>';
@@ -202,7 +205,8 @@ function makeNode(depth){
   t.innerHTML='<div class="trow"><span class="tlevel">'+depthLabel(depth)+'</span>'
     +'<span class="tidx">·</span>'
     +'<input class="tt" placeholder="'+depthHint(depth)+'">'
-    +'<span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
+    +'<span class="tbtns"><button type="button" data-stage-act="tlink" title="链接到另一个项目">链</button>'
+    +'<button type="button" data-stage-act="tup">↑</button>'
     +'<button type="button" data-stage-act="tdown">↓</button>'
     +'<button type="button" data-stage-act="tdel">×</button></span></div>'
     +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'"></textarea>'
@@ -216,7 +220,7 @@ function readTree(box){
     if(!node.classList||!node.classList.contains('tnode')) return;
     var t=node.querySelector('.tt'), d=node.querySelector('.td');
     var kids=node.querySelector('.tkids');
-    var item={t:t?t.value.trim():'',d:d?d.value.trim():'',cur:0,items:kids?readTree(kids):[]};
+    var item={t:t?t.value.trim():'',d:d?d.value.trim():'',cur:0,link:node.getAttribute('data-link')||'',linkName:node.getAttribute('data-linkname')||'',items:kids?readTree(kids):[]};
     if(item.t||(item.items&&item.items.length)) out.push(item);
   });
   return out;
@@ -321,6 +325,29 @@ App.form = {
       kids.appendChild(makeNode(depth+1));
       var ac=tnode.querySelector('.addchild');
       if(ac) ac.textContent='+ 加一层（'+depthLabel(depth+1)+'）';
+      return;
+    }
+    if(act==='tlink'&&tnode){
+      var projs=(App.db.projects||[]).filter(function(x){ return !x.archived; });
+      var body='<div class="jumpbox"><div class="jh">链接到哪个项目</div>'
+        +projs.slice(0,30).map(function(x){ return '<button type="button" class="linkpick" data-uid="'+x.uid+'" data-name="'+U.esc(x.name)+'">'+U.esc(x.name)+'</button>'; }).join('')
+        +'<div class="jh">取消链接</div><button type="button" class="linkpick" data-uid="" data-name="">无</button></div>';
+      App.modal.open({title:'把这一层链接到另一个项目',body:body});
+      setTimeout(function(){
+        Array.prototype.forEach.call(document.querySelectorAll('.linkpick'),function(btn){
+          btn.onclick=function(){
+            var uid=btn.getAttribute('data-uid'), nm=btn.getAttribute('data-name')||'';
+            tnode.setAttribute('data-link',uid);
+            tnode.setAttribute('data-linkname',nm);
+            var info=tnode.querySelector('.tlinkinfo');
+            if(!info){ info=document.createElement('div'); info.className='tlinkinfo'; tnode.appendChild(info); }
+            info.textContent=uid?('→ 链接到项目：'+nm):'';
+            var lv=tnode.querySelector('.tlevel');
+            if(lv) lv.textContent=(uid?'链接':'')+depthLabel(parseInt((tnode.className.match(/d(\d+)/)||[0,1])[1],10));
+            App.modal.close();
+          };
+        });
+      },0);
       return;
     }
     if(act==='tdel'&&tnode){ tnode.remove(); return; }

@@ -429,3 +429,10 @@ textarea{resize:vertical}
 .addsub{display:inline-block;margin:2px 0 4px 6px;font-size:10px;color:#7fb2ff}
 .addsub:hover{color:#a8ccff}
 .subsub{display:inline-block;margin:2px 0 4px 6px;font-size:10px;color:#7fb2ff}
+
+.tnode.has-link{border-left-color:#7fb2ff}
+.tnode.has-link .tlevel{background:#1b2c40;color:#8fc0ff}
+.tlinkinfo{font-size:10px;color:#7fb2ff;margin:4px 0}
+.tlinkbox{font-size:10px;color:var(--dim);margin:4px 0 0;font-style:italic}
+.linkpick{display:block;width:100%;text-align:left;font-size:12px;color:var(--muted);padding:5px 8px;border:1px solid var(--line);border-radius:4px;margin:3px 0}
+.linkpick:hover{color:var(--accent);border-color:var(--accent)}

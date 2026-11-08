@@ -211,6 +211,17 @@ if(!/level">阶段/.test(eh)) throw new Error('stage level label wrong');
 
 A.modal.close();
 console.log('flow: tree editor levels OK');
+// 链接节点：数据层 + 打开
+const curL=A.proj.current();
+const otherP=A.db.projects.filter(function(x){return !x.archived&&x.uid!==curL.uid;})[0];
+curL.tree={t:'父',d:'',cur:0,items:[{t:'素材准备',d:'',cur:0,link:otherP.uid,linkName:otherP.name,items:[]}]};
+curL.focusSub=null;
+A.render();
+A.actions['today.open-link']({id:otherP.uid});
+if(A.db.current!==otherP.uid) throw new Error('open link failed');
+if(A.db.paused.indexOf(curL.uid)<0) throw new Error('link open did not pause parent');
+console.log('flow: link project OK');
+
 // 空名字节点保存后不丢（检查 readTree 过滤条件）
 const proj=A.proj.current();
 proj.tree={t:'根',d:'',cur:0,items:[{t:'',d:'',cur:0,items:[]},{t:'有名字',d:'',cur:0,items:[]}]};
