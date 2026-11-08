@@ -211,7 +211,7 @@ App.action('data.demo', function(){
       };
       try{ applySuggest(JSON.stringify(demo)); }
       catch(e){ alert('导入失败：'+e.message); return false; }
-      App.db.current='p_interview_demo';
+      if(!App.db.current) App.db.current='p_interview_demo';
       App.saveNow();
       App.go('today');
     }

@@ -26,9 +26,43 @@ function nextSiblingPath(path){
   return null;
 }
 function pathOf(project){
-  // 从根到当前叶子的节点链
+  // 从根到当前叶子的节点链；遇到子项目节点就停在那里（子项目是独立单元）
   var out=[], node=project.tree;
-  while(node){ out.push(node); node=curChild(node); }
+  while(node){
+    out.push(node);
+    if(node.sub) break;
+    node=curChild(node);
+  }
+  return out;
+}
+/* 进入子项目内部：返回子项目节点本身（用于聚焦） */
+function enterSub(p){
+  var path=pathOf(p);
+  var leaf=path[path.length-1];
+  if(leaf&&leaf.sub&&leaf.items&&leaf.items.length){
+    p.focusSub=path.length-1;
+    return true;
+  }
+  return false;
+}
+function insidePath(project){
+  // 若 focusSub 生效，返回从子项目往下钻的链
+  var base=[], node=project.tree;
+  while(node){
+    base.push(node);
+    if(node.sub) break;
+    node=curChild(node);
+  }
+  var sub=base[base.length-1];
+  if(!sub||!sub.sub) return base;
+  if(project.focusSub==null||project.focusSub<0) return base;
+  // 已进入：从子项目往下钻一层
+  var out=[];
+  for(var i=0;i<base.length-1;i++) out.push(base[i]);
+  out.push(sub);
+  if(!sub.items||!sub.items.length) return out;
+  var n=sub.items[Math.max(0,Math.min(sub.cur||0,sub.items.length-1))];
+  while(n){ out.push(n); if(n.sub) break; n=curChild(n); }
   return out;
 }
 function leafOf(project){
@@ -59,7 +93,7 @@ function top(){
 
 /* ---------- 层级定位（核心） ---------- */
 function ladder(p){
-  var path=pathOf(p);
+  var path=insidePath(p);
   var rows=path.map(function(n,i){
     var idx=(n.cur||0)+1, total=(n.items||[]).length;
     var label=depthName(i);
@@ -76,7 +110,7 @@ function ladder(p){
 
 /* ---------- 当前这一层 ---------- */
 function focus(p){
-  var path=pathOf(p);
+  var path=insidePath(p);
   var leaf=path[path.length-1];
   var parent=path.length>1?path[path.length-2]:null;
   var ni=parent?((parent.cur||0)):-1;
@@ -177,6 +211,12 @@ function actions(p){
       +'<button class="outline" data-act="rt.help">卡住了？</button>'
       +'</div>';
   }
+  if(leaf.sub&&leaf.items&&leaf.items.length&&p.focusSub==null){
+    h+='<div class="jump"><a data-act="today.enter-sub">进入子项目「'+U.esc(leaf.t||'')+'」→</a></div>';
+  }
+  if(p.focusSub!=null){
+    h+='<div class="jump"><a data-act="today.exit-sub">← 退出子项目，回父项目</a></div>';
+  }
   if(upNext){
     h+='<div class="jump">上一层还有：<a data-act="today.advance-level" data-i="'+(path.indexOf(upNext.node))+'">跳到「'+U.esc(upNext.next.t||'')+'」</a></div>';
   }
@@ -264,6 +304,7 @@ V.render = function(){
   var db=App.db;
   if(db.runtime.mode==='life') return top()+life()+below();
   var p=P.current();
+  if(p&&p.focusSub!=null&&!pathOf(p)[p.focusSub]) p.focusSub=null;
   if(!p){
     return top()+'<section class="focus">'
       +'<p class="howto">先选一个项目</p>'
@@ -289,15 +330,25 @@ V.bind = function(){
 
 /* ---------- 推进 / 跳转 ---------- */
 function advanceLeaf(p){
-  var path=pathOf(p);
+  var path=insidePath(p);
   var leaf=path[path.length-1];
-  // 叶子若有子节点，先进第一个
+  // 子项目节点且未进入：先进入
+  if(leaf.sub&&(p.focusSub==null)){ p.focusSub=path.length-1; if((leaf.items||[]).length) leaf.cur=0; return true; }
   if((leaf.items||[]).length){ leaf.cur=0; return true; }
-  // 否则在同层往后走
   var up=nextSiblingPath(path.slice(0,path.length-1));
   if(up){ up.node.cur=up.idx; return true; }
   return false;
 }
+App.action('today.enter-sub', function(){
+  var p=P.current(); if(!p) return;
+  var path=pathOf(p);
+  var leaf=path[path.length-1];
+  if(leaf&&leaf.sub&&(leaf.items||[]).length){ p.focusSub=path.length-1; leaf.cur=0; App.saveNow(); App.render(); }
+});
+App.action('today.exit-sub', function(){
+  var p=P.current(); if(!p) return;
+  p.focusSub=null; App.saveNow(); App.render();
+});
 App.action('today.advance', function(){
   var p=P.current(); if(!p) return;
   var ok=advanceLeaf(p);
@@ -305,7 +356,7 @@ App.action('today.advance', function(){
   R.complete(); App.saveNow(); App.render();
 });
 function backLeaf(p){
-  var path=pathOf(p);
+  var path=insidePath(p);
   var leaf=path[path.length-1];
   if(leaf.items&&leaf.items.length&&(leaf.cur||0)>0){ leaf.cur=leaf.cur-1; return true; }
   if(path.length<2) return false;
@@ -320,7 +371,7 @@ App.action('today.back', function(){
 });
 App.action('today.advance-level', function(d){
   var p=P.current(); if(!p) return;
-  var path=pathOf(p);
+  var path=insidePath(p);
   var node=path[+d.i];
   if(node){ node.cur=(node.cur||0)+1; App.saveNow(); App.render(); }
 });

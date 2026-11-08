@@ -120,7 +120,7 @@ const demo=A._onSave();
 if(!A.db.projects.some(function(x){return x.uid==='p_interview_demo';})) throw new Error('demo import failed');
 const dp=A.proj.byId('p_interview_demo');
 if(!dp.tree||dp.tree.items.length!==4) throw new Error('demo tree missing');
-if(A.db.current!=='p_interview_demo') throw new Error('demo not current');
+
 console.log('flow: interview demo OK');
 
 A.actions['data.suggest']({});
@@ -170,6 +170,29 @@ pc.tree={t:'父',d:'',cur:0,items:[{t:'素材准备',d:'独立子树',cur:0,sub:
 A.render();
 if(!/子项目/.test(getEl('view').innerHTML)) throw new Error('sub node view failed');
 console.log('flow: sub-project node OK');
+// 子项目：停在子项目节点，不自动钻进去
+const cur2=A.proj.current();
+cur2.tree={t:'父项目',d:'',cur:0,items:[
+  {t:'阶段A',d:'',cur:0,items:[]},
+  {t:'素材准备',d:'独立子树',cur:0,sub:true,items:[{t:'子阶段1',d:'',cur:0,items:[{t:'槽X',d:'',cur:0,items:[]}]}]}
+]};
+cur2.focusSub=null;
+A.render();
+let sv=getEl('view').innerHTML;
+if(!/素材准备/.test(sv)) throw new Error('sub node not reached');
+if(/槽X/.test(sv)) throw new Error('sub node auto-descended (should stop at 子项目)');
+console.log('flow: sub stops at node OK');
+cur2.tree.cur=1;
+A.render();
+A.actions['today.enter-sub']({});
+sv=getEl('view').innerHTML;
+if(!/槽X/.test(sv)) throw new Error('enter sub failed');
+console.log('flow: enter sub OK');
+A.actions['today.exit-sub']({});
+sv=getEl('view').innerHTML;
+if(/槽X/.test(sv)) throw new Error('exit sub failed');
+console.log('flow: exit sub OK');
+
 
 
 A.actions['today.jump']({});
