@@ -49,7 +49,7 @@ const db=A.db;
 A.modal.close();
 console.log('boot: projects='+db.projects.length+' methods='+db.methods.length+' minds='+db.mindsets.length);
 
-for(const [r,needle] of [['today','开始做|先选一个项目'],['projects','项目'],['library','搜做法'],['review','每周只改一件事'],['data','备份']]){
+for(const [r,needle] of [['today','开始做|先选一个项目'],['projects','项目'],['library','搜场景'],['review','每周只改一件事'],['data','备份']]){
   loc.hash='#'+r; A.render();
   const html=getEl('view').innerHTML;
   if(!html||html.length<40) throw new Error(r+' empty');
@@ -133,14 +133,13 @@ A.modal.close();
 console.log('flow: skeleton OK');
 loc.hash='#library';
 A.state.libTab='move'; A.render();
-if(!/通用动作/.test(getEl('view').innerHTML)) throw new Error('moves tab missing');
+if(!/原子动作/.test(getEl('view').innerHTML)) throw new Error('moves tab missing');
 if(db.methods.filter(function(x){return x.kind==='move';}).length<8) throw new Error('moves not seeded');
 console.log('flow: universal moves OK');
 loc.hash='#library'; A.render();
-A.state.libTab='method'; A.state.libManage=true; A.render();
+A.state.libTab='scene'; A.state.libManage=true; A.render();
 const before=db.methods.length;
 A.actions['lib.add']({});
-getEl('f_kind').value='trigger';
 getEl('f_cat').value='测试';
 getEl('f_if').value='测试触发';
 getEl('f_then').value='测试动作';

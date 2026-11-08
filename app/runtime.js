@@ -73,7 +73,6 @@ R.addInbox = function(text){
 
 R.helpHTML = function(){
   var cards=(App.db.methods||[]).filter(function(m){ return m.kind==='scene'; });
-  var moves=(App.db.methods||[]).filter(function(m){ return m.kind==='move'; });
   var h='<div class="help">';
   h+='<h4>先判断状态</h4>';
   h+='<p class="muted">执行 / 生活 / 过渡 / 应急 / 未知。先判断现在属于哪一种，再选动作。</p>';
@@ -86,17 +85,6 @@ R.helpHTML = function(){
         +'<div class="muted">先做：'+U.esc(m.then||'')+'</div>'
         +(m.dont?'<div class="muted">不做：'+U.esc(m.dont)+'</div>':'')
         +(m.close?'<div class="muted">收尾：'+U.esc(m.close)+'</div>':'')
-        +'</div>';
-    }).join('');
-  }
-  h+='<h4>通用动作</h4>';
-  if(!moves.length){
-    h+='<p class="muted">还没有通用动作。去「库 → 做什么」页面底部的「通用动作 → 编辑」补。</p>';
-  }else{
-    h+=moves.map(function(m){
-      return '<div class="pcard"><b>'+U.esc(m.name||'')+'</b>'
-        +'<div class="muted">什么时候用：'+U.esc(m.if||'')+'</div>'
-        +'<div class="muted">动作：'+U.esc(m.then||'')+'</div>'
         +'</div>';
     }).join('');
   }

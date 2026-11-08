@@ -6,7 +6,7 @@ App.actions = {};
 App.LS = 'brensheng.v4';
 App.OLD = 'lifeos.v3';
 App.db = null;
-App.state = { fold:'', triage:'', projTab:'current', projQ:'', libTab:'method', libCat:'', libQ:'', libManage:false, libExpand:'' };
+App.state = { fold:'', triage:'', projTab:'current', projQ:'', libTab:'scene', libCat:'', moveMode:'说', libQ:'', libManage:false, libExpand:'' };
 
 /* ---------- 工具 ---------- */
 var U = App.util = {};
@@ -100,7 +100,7 @@ App.migrate = function(d){
   if(d.runtime.timer&&d.runtime.timer.end<Date.now()) d.runtime.timer=null;
   (window.UNIVERSAL_MOVES||[]).forEach(function(m){
     var ex=d.methods.filter(function(x){ return x.uid===m.uid; })[0];
-    if(ex&&!ex.name) ex.name=m.name;
+    if(ex){ if(!ex.name) ex.name=m.name; if(!ex.mode) ex.mode=m.mode; }
   });
   d.current=d.current||null;
   if(d.current&&!d.projects.some(function(p){ return p.uid===d.current; })) d.current=null;
@@ -252,7 +252,7 @@ App.help = {
         +'<ol>'
         +'<li>今日：按 1 → 2 → 3 做，最后按橙色按钮。</li>'
         +'<li>项目：新建 / 详情，写入口动作和下一步。</li>'
-        +'<li>库：先选卡在哪（面对 / 选 / 做 / 卡住），再搜；管理里增删改。</li>'
+        +'<li>库：心态 / 思维 / 场景卡三个页签；原子动作按模式（说/做/想/发散/应变）。</li>'
         +'<li>复盘：每周改一件事。</li>'
         +'</ol>'
         +'<p><b>要改东西去哪</b></p>'
