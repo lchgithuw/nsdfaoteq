@@ -182,18 +182,16 @@ function canGoDeeper(depth){ return true; }
 function treeKidsHTML(items,depth){
   var h='<div class="tkids tk'+depth+'">';
   items.forEach(function(it,i){
-    h+='<div class="tnode d'+depth+(it.sub?' is-sub':'')+'" data-sub="'+(it.sub?'1':'0')+'"><div class="trow">'
-      +'<span class="tlevel">'+(it.sub?'子项目':depthLabel(depth))+'</span>'
+    h+='<div class="tnode d'+depth+'"><div class="trow">'
+      +'<span class="tlevel">'+depthLabel(depth)+'</span>'
       +'<span class="tidx">'+(i+1)+'</span>'
       +'<input class="tt" placeholder="'+depthHint(depth)+'" value="'+U.esc(it.t||'')+'">'
-      +'<span class="tbtns"><button type="button" data-stage-act="tsub" title="标记/取消子项目">子</button>'
-      +'<button type="button" data-stage-act="tup">↑</button>'
+      +'<span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
       +'<button type="button" data-stage-act="tdown">↓</button>'
       +'<button type="button" data-stage-act="tdel">×</button></span></div>'
       +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'">'+U.esc(it.d||'')+'</textarea>'
       +treeKidsHTML(it.items||[],depth+1)
-      +(canGoDeeper(depth)?'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>'
-        +'<button type="button" class="addsub" data-stage-act="addsub">+ 子项目</button>':'')
+      +'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>'
       +'</div>';
   });
   return h+'</div>';
@@ -201,18 +199,15 @@ function treeKidsHTML(items,depth){
 function makeNode(depth){
   var t=document.createElement('div');
   t.className='tnode d'+depth;
-  t.setAttribute('data-sub','0');
   t.innerHTML='<div class="trow"><span class="tlevel">'+depthLabel(depth)+'</span>'
     +'<span class="tidx">·</span>'
     +'<input class="tt" placeholder="'+depthHint(depth)+'">'
-    +'<span class="tbtns"><button type="button" data-stage-act="tsub" title="标记/取消子项目">子</button>'
-    +'<button type="button" data-stage-act="tup">↑</button>'
+    +'<span class="tbtns"><button type="button" data-stage-act="tup">↑</button>'
     +'<button type="button" data-stage-act="tdown">↓</button>'
     +'<button type="button" data-stage-act="tdel">×</button></span></div>'
     +'<textarea class="td" rows="2" placeholder="'+depthHint(depth)+'"></textarea>'
     +'<div class="tkids tk'+depth+'"></div>'
-    +'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>'
-    +'<button type="button" class="addsub" data-stage-act="addsub">+ 子项目</button>';
+    +'<button type="button" class="addchild" data-stage-act="addchild">+ 加一层（'+depthLabel(depth+1)+'）</button>';
   return t;
 }
 function readTree(box){
@@ -221,8 +216,8 @@ function readTree(box){
     if(!node.classList||!node.classList.contains('tnode')) return;
     var t=node.querySelector('.tt'), d=node.querySelector('.td');
     var kids=node.querySelector('.tkids');
-    var item={t:t?t.value.trim():'',d:d?d.value.trim():'',cur:0,sub:node.getAttribute('data-sub')==='1',items:kids?readTree(kids):[]};
-    if(item.t||(item.items&&item.items.length)||node.getAttribute('data-sub')==='1') out.push(item);
+    var item={t:t?t.value.trim():'',d:d?d.value.trim():'',cur:0,items:kids?readTree(kids):[]};
+    if(item.t||(item.items&&item.items.length)) out.push(item);
   });
   return out;
 }
@@ -312,18 +307,6 @@ App.form = {
       if(rootKids) rootKids.appendChild(makeNode(1));
       return;
     }
-    if(act==='addsub'){
-      if(!tnode) return;
-      var dep=parseInt((tnode.className.match(/d(\d+)/)||[0,1])[1],10)||1;
-      var kd=tnode.querySelector('.tkids');
-      if(!kd){ kd=document.createElement('div'); kd.className='tkids tk'+dep; var td0=tnode.querySelector('.td'); if(td0&&td0.nextSibling) tnode.insertBefore(kd,td0.nextSibling); else tnode.appendChild(kd); }
-      var sn=makeNode(dep+1);
-      sn.setAttribute('data-sub','1');
-      sn.classList.add('is-sub');
-      var sl=sn.querySelector('.tlevel'); if(sl) sl.textContent='子项目';
-      kd.appendChild(sn);
-      return;
-    }
     if(act==='addchild'){
       if(!tnode) return;
       var depth=parseInt((tnode.className.match(/d(\d+)/)||[0,1])[1],10)||1;
@@ -338,14 +321,6 @@ App.form = {
       kids.appendChild(makeNode(depth+1));
       var ac=tnode.querySelector('.addchild');
       if(ac) ac.textContent='+ 加一层（'+depthLabel(depth+1)+'）';
-      return;
-    }
-    if(act==='tsub'&&tnode){
-      var isSub=tnode.getAttribute('data-sub')==='1';
-      tnode.setAttribute('data-sub',isSub?'0':'1');
-      tnode.classList.toggle('is-sub',!isSub);
-      var lv=tnode.querySelector('.tlevel');
-      if(lv) lv.textContent=isSub?depthLabel(parseInt((tnode.className.match(/d(\d+)/)||[0,1])[1],10)):'子项目';
       return;
     }
     if(act==='tdel'&&tnode){ tnode.remove(); return; }

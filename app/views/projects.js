@@ -126,7 +126,7 @@ function edit(id){
     p2.acts=o.acts.split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(t){ return {t:t,done:!!old[t]}; });
     var tree=o.tree||{t:'',d:'',cur:0,items:[]};
     tree.t=tree.t||p2.name;
-    tree.items=(tree.items||[]);
+    tree.items=(tree.items||[]).map(function(x){ return x; });
     tree.cur=Math.min(tree.cur||0,Math.max(0,tree.items.length-1));
     p2.tree=tree;
     p2.stages=tree.items.map(function(x){ return {t:x.t,d:x.d}; });

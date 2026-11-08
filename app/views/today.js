@@ -30,42 +30,14 @@ function pathOf(project){
   var out=[], node=project.tree;
   while(node){
     out.push(node);
-    if(node.sub) break;
     var child=curChild(node);
     if(!child) break;
     node=child;
   }
   return out;
 }
-/* 进入子项目内部：返回子项目节点本身（用于聚焦） */
-function enterSub(p){
-  var path=pathOf(p);
-  var leaf=path[path.length-1];
-  if(leaf&&leaf.sub&&leaf.items&&leaf.items.length){
-    p.focusSub=path.length-1;
-    return true;
-  }
-  return false;
-}
 function insidePath(project){
-  // 若 focusSub 生效，返回从子项目往下钻的链
-  var base=[], node=project.tree;
-  while(node){
-    base.push(node);
-    if(node.sub) break;
-    node=curChild(node);
-  }
-  var sub=base[base.length-1];
-  if(!sub||!sub.sub) return base;
-  if(project.focusSub==null||project.focusSub<0) return base;
-  // 已进入：从子项目往下钻一层
-  var out=[];
-  for(var i=0;i<base.length-1;i++) out.push(base[i]);
-  out.push(sub);
-  if(!sub.items||!sub.items.length) return out;
-  var n=sub.items[Math.max(0,Math.min(sub.cur||0,sub.items.length-1))];
-  while(n){ out.push(n); if(n.sub) break; n=curChild(n); }
-  return out;
+  return pathOf(project);
 }
 function leafOf(project){
   var path=pathOf(project);
@@ -101,8 +73,8 @@ function ladder(p){
     var label=depthName(i);
     var title=n.t||'';
     var meta=(i===0)?('当前项目'):(total?(idx+' / '+total):'');
-    return '<div class="lad d'+i+(i===path.length-1?' leaf':'')+(n.sub?' sub':'')+'" style="padding-left:'+(i*20)+'px">'
-      +'<span class="ladname">'+(n.sub?'子项目':label)+'</span>'
+    return '<div class="lad d'+i+(i===path.length-1?' leaf':'')+'" style="padding-left:'+(i*20)+'px">'
+      +'<span class="ladname">'+label+'</span>'
       +'<span class="ladtitle">'+U.esc(title||'（空）')+'</span>'
       +(meta?'<span class="ladmeta">'+U.esc(meta)+'</span>':'')
       +'</div>';
@@ -159,7 +131,6 @@ function focus(p){
   h+='<div class="fline big"><span class="fk">现在这一步</span><span class="fv">'+U.esc(main)+'</span></div>';
   if(mainD) h+='<div class="fline dim"><span class="fk">这一步要什么</span><span class="fv">'+U.esc(mainD)+'</span></div>';
   h+=nextBlock(path,leaf,parent);
-  if(leaf.sub) h+='<div class="fline subhint"><span class="fk">子项目</span><span class="fv">这是一棵独立的子树：点「下一步」进入它自己的第一层，做完再回父项目。</span></div>';
   if(prevChild) h+='<div class="fline dim"><span class="fk">上一步</span><span class="fv">'+U.esc(prevChild.t||'')+'</span></div>';
   if(ntotal) h+='<div class="fline dim"><span class="fk">本层进度</span><span class="fv">'+(ni+1)+' / '+ntotal+'</span></div>';
   h+='</section>';
@@ -219,12 +190,6 @@ function actions(p){
       +'<button class="outline" data-act="today.advance">已完成，下一层</button>'
       +'<button class="outline" data-act="rt.help">卡住了？</button>'
       +'</div>';
-  }
-  if(leaf.sub&&leaf.items&&leaf.items.length&&p.focusSub==null){
-    h+='<div class="jump"><a data-act="today.enter-sub">进入子项目「'+U.esc(leaf.t||'')+'」→</a></div>';
-  }
-  if(p.focusSub!=null){
-    h+='<div class="jump"><a data-act="today.exit-sub">← 退出子项目，回父项目</a></div>';
   }
   if(upNext){
     h+='<div class="jump">上一层还有：<a data-act="today.advance-level" data-i="'+(path.indexOf(upNext.node))+'">跳到「'+U.esc(upNext.next.t||'')+'」</a></div>';
@@ -313,7 +278,6 @@ V.render = function(){
   var db=App.db;
   if(db.runtime.mode==='life') return top()+life()+below();
   var p=P.current();
-  if(p&&p.focusSub!=null&&!pathOf(p)[p.focusSub]) p.focusSub=null;
   if(!p){
     return top()+'<section class="focus">'
       +'<p class="howto">先选一个项目</p>'
@@ -339,40 +303,18 @@ V.bind = function(){
 
 /* ---------- 推进 / 跳转 ---------- */
 function advanceLeaf(p){
-  var path=insidePath(p);
+  var path=pathOf(p);
   var leaf=path[path.length-1];
-  // 子项目节点且未进入：先进入
-  if(leaf.sub&&(p.focusSub==null)){ p.focusSub=path.length-1; if((leaf.items||[]).length) leaf.cur=0; return true; }
   if((leaf.items||[]).length){ leaf.cur=0; return true; }
   var up=nextSiblingPath(path.slice(0,path.length-1));
   if(up){ up.node.cur=up.idx; return true; }
   return false;
 }
-App.action('today.enter-sub', function(){
-  var p=P.current(); if(!p) return;
-  var path=pathOf(p);
-  var leaf=path[path.length-1];
-  if(leaf&&leaf.sub&&(leaf.items||[]).length){ p.focusSub=path.length-1; leaf.cur=0; App.saveNow(); App.render(); }
-});
-App.action('today.exit-sub', function(){
-  var p=P.current(); if(!p) return;
-  p.focusSub=null; App.saveNow(); App.render();
-});
 App.action('today.advance', function(){
   var p=P.current(); if(!p) return;
-  var ok=advanceLeaf(p);
-  if(!ok){ U.toast('这一支到底了'); return; }
+  if(!advanceLeaf(p)){ U.toast('这一支到底了'); return; }
   R.complete(); App.saveNow(); App.render();
 });
-function backLeaf(p){
-  var path=insidePath(p);
-  var leaf=path[path.length-1];
-  if(leaf.items&&leaf.items.length&&(leaf.cur||0)>0){ leaf.cur=leaf.cur-1; return true; }
-  if(path.length<2) return false;
-  var parent=path[path.length-2];
-  if((parent.cur||0)>0){ parent.cur=parent.cur-1; return true; }
-  return false;
-}
 App.action('today.back', function(){
   var p=P.current(); if(!p) return;
   if(!backLeaf(p)){ U.toast('已经是第一个'); return; }
