@@ -83,14 +83,18 @@ function list(){
 }
 V.render = function(){
   var tab=App.state.projTab;
+  var st=App.slots;
+  var nCur=P.current()?1:0;
+  var cur=(tab==='current'||tab==='day'||tab==='cand'||tab==='all')?tab:'current';
   return '<div class="pagehead"><h2>项目</h2><button class="ghost" data-act="proj.methods">通用方法</button><button class="ghost" data-act="proj.skeleton">通用骨架</button><button class="ghost" data-act="proj.new">+ 新项目</button></div>'
-    +'<div class="slotstat">今日 '+((App.db.daySlots||[]).length)+'/'+App.LIMITS.day+' · 候选 '+(((App.db.active||[]).length)-((App.db.daySlots||[]).filter(function(id){return App.db.active.indexOf(id)>=0;}).length))+'/'+App.LIMITS.cand+'</div>'
+    +'<div class="slotstat">今天在跑 '+st.day().length+'/'+App.LIMITS.day+' · 候选 '+st.cands().length+'/'+App.LIMITS.cand+'</div>'
     +'<div class="tabs">'
-    +'<button class="'+(tab==='current'?'on':'')+'" data-act="proj.tab" data-v="current">当前</button>'
-    +'<button class="'+(tab==='cand'?'on':'')+'" data-act="proj.tab" data-v="cand">候选</button>'
-    +'<button class="'+(tab==='all'?'on':'')+'" data-act="proj.tab" data-v="all">全部 '+App.db.projects.length+'</button>'
+    +'<button class="'+(cur==='current'?'on':'')+'" data-act="proj.tab" data-v="current">当前 '+nCur+'</button>'
+    +'<button class="'+(cur==='day'?'on':'')+'" data-act="proj.tab" data-v="day">今日在跑 '+st.day().length+'/'+App.LIMITS.day+'</button>'
+    +'<button class="'+(cur==='cand'?'on':'')+'" data-act="proj.tab" data-v="cand">候选 '+st.cands().length+'/'+App.LIMITS.cand+'</button>'
+    +'<button class="'+(cur==='all'?'on':'')+'" data-act="proj.tab" data-v="all">全部 '+App.db.projects.length+'</button>'
     +'</div>'
-    +(tab==='all'?'<div class="search"><input id="projq" placeholder="搜项目名 / 分类 / 下一步" value="'+U.esc(App.state.projQ)+'"></div>':'')
+    +(cur==='all'?'<div class="search"><input id="projq" placeholder="搜项目名 / 分类 / 下一步" value="'+U.esc(App.state.projQ)+'"></div>':'')
     +'<div class="plist" id="plist">'+list()+'</div>';
 };
 V.bind = function(){

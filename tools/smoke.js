@@ -197,7 +197,7 @@ console.log('flow: day slots cap OK');
 // 项目页：加入今日 / 候选，超限拒绝
 loc.hash='#projects'; A.render();
 let pv=getEl('view').innerHTML;
-if(!/今日 /.test(pv)||!/候选 /.test(pv)) throw new Error('slot stat missing');
+if(!/今天在跑/.test(pv)||!/候选 /.test(pv)) throw new Error('slot stat missing');
 const someP=A.db.projects.filter(function(x){return !x.archived;})[7];
 A.db.daySlots=[]; A.db.cands=[];
 A.actions['proj.slot-add']({id:someP.uid});
@@ -211,6 +211,18 @@ if(A.db.cands.indexOf(someP.uid)<0) throw new Error('proj cand add failed');
 A.actions['proj.cand-del']({id:someP.uid});
 if(A.db.cands.indexOf(someP.uid)>=0) throw new Error('proj cand del failed');
 console.log('flow: project slot/cand OK');
+// 四个页签都在
+loc.hash='#projects'; A.render();
+let tv=getEl('view').innerHTML;
+if(!/当前 1|当前 0/.test(tv)) throw new Error('current tab missing');
+if(!/今日在跑/.test(tv)) throw new Error('day tab missing');
+if(!/候选 /.test(tv)) throw new Error('cand tab missing');
+if(!/全部 /.test(tv)) throw new Error('all tab missing');
+A.state.projTab='day'; A.render();
+if(!/今日在跑/.test(getEl('view').innerHTML)) throw new Error('day tab list missing');
+A.state.projTab='current';
+console.log('flow: four tabs OK');
+
 
 
 // 中间区切换 + 笔记
