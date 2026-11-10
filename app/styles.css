@@ -558,3 +558,33 @@ textarea{resize:vertical}
 .dv-card b{color:var(--text);font-weight:600;margin-right:6px}
 .dv-card span{color:var(--muted)}
 .detailview .pc-edit{float:right}
+
+
+/* ---------- 详情页排版重做 ---------- */
+.detailview{background:#0f141a;border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden}
+.dv-head{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);background:#12181f}
+.dv-head b{font-size:19px;color:#fff;font-weight:700}
+.dv-block{padding:14px 20px;border-bottom:1px solid #171f28}
+.dv-block:last-child{border-bottom:0}
+.dv-block h4{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:1px;margin:0 0 10px}
+.dv-block p{margin:0 0 6px;font-size:14px;line-height:1.8;color:var(--text)}
+.dv-block p:last-child{margin-bottom:0}
+.dv-block p b{color:#fff}
+.dv-block ul{margin:0;padding:0;list-style:none}
+.dv-block ul li{font-size:14px;line-height:1.9;color:var(--text);padding-left:16px;position:relative}
+.dv-block ul li:before{content:'·';position:absolute;left:4px;color:var(--dim)}
+.dv-block em{color:var(--dim);font-style:normal;font-size:13px}
+
+/* 标签行 */
+.chiprow{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-block;font-size:13px;line-height:1.4;padding:4px 12px;border-radius:14px;cursor:default;border:1px solid transparent}
+.chip-mind{color:#7fb2ff;background:#111d2c;border-color:#1e3350}
+.chip-model{color:#7fb2ff;background:#111d2c;border-color:#1e3350}
+.chip-scene{color:#c9a0ff;background:#191327;border-color:#2c2145}
+.chip:hover{filter:brightness(1.25)}
+
+/* 项目卡间距 */
+.projcard{padding:16px 20px}
+.pc-line{padding:5px 0}
+.pc-line i{font-size:13px;color:var(--muted);min-width:60px}
+.pc-line span{font-size:14px;line-height:1.7}

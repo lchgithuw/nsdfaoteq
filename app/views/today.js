@@ -314,20 +314,18 @@ function detailView(p){
 
   // 场景卡
   h+='<div class="dv-block"><h4>这个项目的场景卡</h4>';
-  if(cards.length) h+=cards.map(function(c){
-    return '<div class="dv-card"><b>'+U.esc(c.if||'')+'</b><span>→ '+U.esc(c.then||'')+'</span></div>';
-  }).join('');
+  if(cards.length) h+='<div class="chiprow">'+cards.map(function(c){ return '<span class="chip chip-scene" title="'+U.esc(c.then||'')+'">'+U.esc((c.if||'').slice(0,14))+'</span>'; }).join('')+'</div>';
   else h+='<p><em>未选。去项目详情「这个项目用哪几张场景卡」勾选。</em></p>';
   h+='</div>';
 
   // 心态 / 思维
   h+='<div class="dv-block"><h4>关联心态</h4>';
-  if(minds.length) h+=minds.map(function(m){ return '<div class="dv-card"><b>'+U.esc(m.name)+'</b><span>'+U.esc(m.one||'')+'</span></div>'; }).join('');
+  if(minds.length) h+='<div class="chiprow">'+minds.map(function(m){ return '<span class="chip chip-mind" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join('')+'</div>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
   h+='<div class="dv-block"><h4>关联思维</h4>';
-  if(models.length) h+=models.map(function(m){ return '<div class="dv-card"><b>'+U.esc(m.name)+'</b><span>'+U.esc(m.one||'')+'</span></div>'; }).join('');
+  if(models.length) h+='<div class="chiprow">'+models.map(function(m){ return '<span class="chip chip-model" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join('')+'</div>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
