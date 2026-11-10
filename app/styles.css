@@ -397,9 +397,6 @@ textarea{resize:vertical}
 .pcard.sys{border-left:2px solid var(--danger)}
 .helpacts{display:flex;gap:10px;margin-top:14px}
 .helpacts button{font-size:11px;color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:5px 10px}
-.pausedbar{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--dim);margin:6px 0 0;flex-wrap:wrap}
-.pausedbar button{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:2px 8px}
-.pausedbar button:hover{color:var(--accent);border-color:var(--accent)}
 .dimhead{color:var(--dim)!important;font-size:10px!important}
 .pcard.dim{opacity:.55}
 .pcard.dim b{font-weight:400}

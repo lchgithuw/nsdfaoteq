@@ -51,15 +51,6 @@ function leafOf(project){
 function depthName(i){ return ['项目','阶段','要点','句子','槽'][i]||('第'+(i+1)+'层'); }
 
 /* ---------- 顶部 ---------- */
-function pausedBar(){
-  var db=App.db;
-  var list=(db.paused||[]).filter(function(id){ return P.byId(id); });
-  if(!list.length) return '';
-  return '<div class="pausedbar">暂停中：'+list.slice(0,3).map(function(id){
-    var p=P.byId(id);
-    return '<button data-act="today.resume" data-id="'+id+'">'+U.esc(p.name)+'</button>';
-  }).join('')+'</div>';
-}
 function top(){
   var mode=App.db.runtime.mode;
   return '<div class="topline">'
@@ -385,7 +376,6 @@ V.render = function(){
       +'</section></main><aside class="tgl-right">'+todaySide()+'</aside></div>';
   }
   return top()
-    +pausedBar()
     +'<div class="todaygrid">'
     +'<aside class="tgl-left">'+candList(p)+'</aside>'
     +'<main class="tgl-mid">'
