@@ -107,10 +107,15 @@ P.current = function(){
   return p&&!p.archived?p:null;
 };
 P.next = function(p){
-  if(!p) return '';
-  if(p.next) return p.next;
-  var a=(p.acts||[]).filter(function(x){ return !x.done; })[0];
-  return a?a.t:'';
+  if(!p||!p.tree) return '';
+  var node=p.tree;
+  while(node){
+    if(node.__stop) break;
+    if(!node.items||!node.items.length) return node.t||'';
+    var i=Math.max(0,Math.min(node.cur||0,node.items.length-1));
+    node=node.items[i];
+  }
+  return (p.tree&&p.tree.t)||'';
 };
 P.progress = function(p){
   var a=p.acts||[], done=a.filter(function(x){ return x.done; }).length;
@@ -151,6 +156,10 @@ App.migrate = function(d){
       return {t:st.t||'',d:st.d||'',cur:0,items:[]};
     })};
   }
+  (function ensureUid(node){
+    if(!node.uid) node.uid=U.uid('n');
+    (node.items||[]).forEach(ensureUid);
+  })(p.tree);
   (function fix(node){
     node.items=node.items||[];
     node.cur=Math.max(0,Math.min(node.cur||0,Math.max(0,node.items.length-1)));

@@ -588,3 +588,20 @@ textarea{resize:vertical}
 .pc-line{padding:5px 0}
 .pc-line i{font-size:13px;color:var(--muted);min-width:60px}
 .pc-line span{font-size:14px;line-height:1.7}
+
+
+/* 流程（思维导图）面板 */
+.flowpanel{background:#0f141a;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.fp-head{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:#12181f}
+.fp-head b{font-size:15px;color:var(--text)}
+.fp-acts{margin-left:auto;display:flex;gap:8px}
+.fp-acts button{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:5px;padding:3px 10px}
+.fp-acts button:hover{border-color:var(--accent)}
+.mm-host{height:420px;position:relative}
+.mm-stage{position:absolute;inset:0}
+.mm-stage canvas{display:block;cursor:grab}
+.mm-stage canvas:active{cursor:grabbing}
+.mm-hint{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--dim);pointer-events:none}
+.fp-cur{padding:8px 16px;border-top:1px solid #171f28;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
+.fp-cur b{color:var(--accent)}
+.fp-cur button{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 8px}

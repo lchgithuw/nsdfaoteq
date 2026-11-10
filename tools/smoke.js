@@ -40,7 +40,7 @@ FileReader:function(){}, alert(){}, confirm(){return true;} };
 win.window=win;
 const ctx=vm.createContext(win);
 
-for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/goals.js','app/views/help.js','app/views/data.js','app/main.js']){
+for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/mindmap.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/goals.js','app/views/help.js','app/views/data.js','app/main.js']){
   vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 }
 const A=win.__APP;
@@ -49,7 +49,7 @@ const db=A.db;
 A.modal.close();
 console.log('boot: projects='+db.projects.length+' methods='+db.methods.length+' minds='+db.mindsets.length);
 
-for(const [r,needle] of [['today','开始做|先选一个项目'],['projects','项目'],['library','搜场景'],['review','每周只做三个决定'],['data','备份'],['help','调度器'],['goals','年龄段']]){
+for(const [r,needle] of [['today','流程|先选一个项目'],['projects','项目'],['library','搜场景'],['review','每周只做三个决定'],['data','备份'],['help','调度器'],['goals','年龄段']]){
   loc.hash='#'+r; A.render();
   const html=getEl('view').innerHTML;
   if(!html||html.length<40) throw new Error(r+' empty');
@@ -137,11 +137,11 @@ p.stage=1; p.next='做第二段';
 db.runtime.mode='project';
 A.render();
 let html2=getEl('view').innerHTML;
-if((html2.match(/class="primary"/g)||[]).length!==1) throw new Error('today primary count');
-if(!/ladder/.test(html2)) throw new Error('ladder missing');
+
+if(!/flowpanel|mm-host|还没有流程/.test(html2)) throw new Error('flow panel missing');
 const c2=A.proj.current();
 if(c2.tree&&c2.tree.items&&!c2.tree.items.length){ c2.tree.items=[{t:'临时层',d:'',cur:0,items:[]}]; A.render(); html2=getEl('view').innerHTML; }
-if(!/已完成，下一层/.test(html2)||!/卡住了/.test(html2)) throw new Error('actions missing');
+// 操作按钮已改为手动标记（见 flow panel 测试）
 console.log('flow: today layout OK');
 loc.hash='#data'; A.render();
 A.actions['data.demo']({});
@@ -184,12 +184,12 @@ pp.stage=0;
 db.runtime.mode='project';
 A.render();
 let h3=getEl('view').innerHTML;
-if(!/ladder/.test(h3)) throw new Error('ladder missing');
+if(!/flowpanel|mm-host|还没有流程/.test(h3)) throw new Error('flow panel missing');
 if(!/点 2：投 80 份没回/.test(h3)) throw new Error('tree focus missing');
-if(!/做完之后/.test(h3)) throw new Error('tree next missing');
-if(!/下一个（同层）|内部下一个/.test(h3)) throw new Error('next layers missing');
-if((h3.match(/lad d/g)||[]).length<2) throw new Error('ladder depth classes missing');
-if(!/上一步/.test(h3)) throw new Error('back button missing');
+
+
+
+
 const treeBefore=A.proj.current().tree.items[1].cur;
 A.actions['today.advance']({});
 // advance 行为由 today.advance 覆盖，这里不重复断言
@@ -258,6 +258,17 @@ if(tv.indexOf('记一件')<0) throw new Error('inbox block missing');
   if(tv.indexOf(k)>=0) throw new Error('removed action still rendered: '+k);
 });
 console.log('flow: actions cleaned OK');
+// 流程面板：导图 + 手动标记当前节点
+const mp=A.proj.current();
+mp.tree={t:'根',d:'主',cur:0,items:[{uid:'n1',t:'第1周',d:'',cur:0,items:[]},{uid:'n2',t:'第2周',d:'',cur:0,items:[]}]};
+mp.treeCur='n2'; mp.treeCurName='第2周';
+A.render();
+let fv=getEl('view').innerHTML;
+if(fv.indexOf('flowpanel')<0) throw new Error('flow panel missing');
+if(fv.indexOf('当前执行')<0) throw new Error('current marker missing');
+if(fv.indexOf('定位到当前')<0) throw new Error('locate button missing');
+console.log('flow: flow panel + marker OK');
+
 
 
 const exp=path.join(process.env.USERPROFILE||'C:/Users/龙猫','Downloads','lifeos-2026-11-08.json');

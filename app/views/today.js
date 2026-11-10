@@ -289,10 +289,10 @@ function detailView(p){
 
   // 当前在哪
   h+='<div class="dv-block"><h4>当前在哪</h4>';
-  if(stageTotal) h+='<p>流程：共 '+stageTotal+' 段，当前第 '+stageIdx+' 段</p>';
-  if(leaf) h+='<p>当前这一步：<b>'+U.esc(leaf.t||'（空）')+'</b></p>';
-  if(leaf&&leaf.d) h+='<p>这一步要什么：'+U.esc(leaf.d)+'</p>';
-  if(!stageTotal&&!leaf) h+='<p><em>还没有树。点上方「树」页的「去加第一层」。</em></p>';
+  if(stageTotal) h+='<p>流程：共 '+stageTotal+' 段</p>';
+  if(p.treeCurName) h+='<p>当前执行：<b>'+U.esc(p.treeCurName)+'</b></p>';
+  else h+='<p><em>还没标记当前节点。去下面流程面板点选节点后点「重新标记」。</em></p>';
+  if(!stageTotal) h+='<p><em>还没有流程。点下面「编辑」加第一层。</em></p>';
   h+='</div>';
 
   // 输入 / 输出
@@ -333,6 +333,22 @@ function detailView(p){
   h+='<div class="dv-block"><h4>今天的笔记</h4>'
     +'<textarea id="dvNote" rows="10" data-uid="'+p.uid+'" placeholder="随便写：想法、卡住的地方、要记的事……">'+U.esc(note)+'</textarea>'
     +'<div class="cap"><button data-act="today.note-save" data-id="'+p.uid+'">保存笔记</button><span class="muted">只存今天的</span></div></div>';
+  h+='</section>';
+  return h;
+}
+/* ---------- 流程（思维导图） ---------- */
+function flowPanel(p){
+  var cur=(p.treeCur)||'';
+  var h='<section class="flowpanel">';
+  h+='<div class="fp-head"><b>流程</b>'
+    +'<span class="muted">'+(cur?'当前执行节点已标记':'还没标记当前节点')+'</span>'
+    +'<div class="fp-acts">'
+    +'<button data-act="today.mm-edit" data-id="'+p.uid+'">编辑</button>'
+    +'<button data-act="today.mm-locate" data-id="'+p.uid+'">定位到当前</button>'
+    +'<button data-act="today.mm-fit" data-id="'+p.uid+'">适应窗口</button>'
+    +'</div></div>';
+  h+='<div id="mmHost" class="mm-host"></div>';
+  if(p.treeCurName) h+='<div class="fp-cur">当前执行：<b>'+U.esc(p.treeCurName)+'</b> <button data-act="today.mm-mark" data-id="'+p.uid+'">重新标记</button></div>';
   h+='</section>';
   return h;
 }
@@ -381,15 +397,12 @@ V.render = function(){
     +'<div class="todaygrid">'
     +'<aside class="tgl-left">'+candList(p)+'</aside>'
     +'<main class="tgl-mid">'
-    +'<div class="midtabs"><button class="'+(App.state.midMode!=='detail'?'on':'')+'" data-act="today.mid" data-v="tree">树</button><button class="'+(App.state.midMode==='detail'?'on':'')+'" data-act="today.mid" data-v="detail">详情 / 笔记</button></div>'
-    +(App.state.midMode==='detail'
-        ? projCard(p)+detailView(p)
-        : projCard(p)+ladder(p)+focus(p)+actions(p))
+    +projCard(p)
+    +detailView(p)
+    +flowPanel(p)
     +'</main>'
-    +'<aside class="tgl-right">'
-    +todaySide()
-    +'</aside>'
-    +'</div>'
+    +'<aside class="tgl-right">'+todaySide()+'</aside>'
+    +'</div>';
 };
 V.bind = function(){
   var cap=U.$('capInput');
@@ -398,6 +411,22 @@ V.bind = function(){
   if(plan) plan.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); App.actions['today.plan-add'](); } });
   var d=U.$('diaryText');
   if(d) d.addEventListener('keydown',function(e){ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); App.actions['today.diary-save'](); } });
+  var host=U.$('mmHost');
+  var canvasOk=false;
+  try{ var c0=document.createElement('canvas'); canvasOk=!!(c0&&c0.getContext&&c0.getContext('2d')); }catch(e){}
+  if(host&&App.mindmap&&canvasOk){
+    var p=P.current();
+    if(p&&p.tree){
+      App.mm=App.mindmap(host,{
+        root:p.tree,
+        currentId:p.treeCur||null,
+        onSelect:function(n){ App.state.mmSel=n.uid; }
+      });
+      if(p.treeCur) setTimeout(function(){ if(App.mm) App.mm.focusOn(p.treeCur); },120);
+    }else if(host){
+      host.innerHTML='<div class="muted" style="padding:20px">'+(p&&p.tree?'（此环境不支持 canvas）':'还没有流程。点「编辑」加第一层。')+'</div>';
+    }
+  }
 };
 
 /* ---------- 推进 / 跳转 ---------- */
@@ -423,6 +452,26 @@ App.action('today.slot-remove', function(d){
   var r=App.slots.removeDay(d.id);
   U.toast(r.msg);
   App.render();
+});
+App.action('today.mm-edit', function(d){
+  App.go('projects');
+  setTimeout(function(){ App.actions['proj.detail']({id:d.id}); },60);
+});
+App.action('today.mm-locate', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  if(!p.treeCur){ U.toast('还没标记当前节点'); return; }
+  if(App.mm) App.mm.focusOn(p.treeCur);
+});
+App.action('today.mm-fit', function(){ if(App.mm) App.mm.fit(); });
+App.action('today.mm-mark', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  var uid=App.state.mmSel;
+  if(!uid){ U.toast('先在流程里点选一个节点'); return; }
+  var hit=null;
+  (function walk(n){ if(!n) return; if(n.uid===uid) hit=n; (n.items||[]).forEach(walk); })(p.tree);
+  if(!hit){ U.toast('节点没找到'); return; }
+  p.treeCur=uid; p.treeCurName=hit.t||'';
+  App.saveNow(); App.render(); U.toast('已标记当前节点：'+(hit.t||''));
 });
 App.action('today.mid', function(d){
   App.state.midMode=d.v; App.render();

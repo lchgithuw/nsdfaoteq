@@ -113,7 +113,6 @@ function edit(id){
     {k:'cat',label:'分类'},
     {k:'why',label:'为什么做（一句话）',type:'area',rows:2},
     {k:'entry',label:'入口动作（≤2 分钟）'},
-    {k:'next',label:'下一步（一句话）'},
     {k:'done',label:'完成标准'},
     {k:'acts',label:'步骤（一行一个）',type:'area',rows:4},
     {k:'tree',label:'层级（可嵌套：阶段 → 要点）',type:'tree'},
@@ -123,7 +122,7 @@ function edit(id){
     {k:'minds',label:'关联心态（可多选）',type:'checks',opts:App.db.mindsets.map(function(m){ return {v:m.uid,label:m.name}; })},
     {k:'models',label:'关联思维（可多选）',type:'checks',opts:App.db.models.map(function(m){ return {v:m.uid,label:m.name}; })}
   ],{
-    name:vals.name,cat:vals.cat,why:vals.why,entry:vals.entry,next:vals.next,done:vals.done,
+    name:vals.name,cat:vals.cat,why:vals.why,entry:vals.entry,done:vals.done,
     acts:(vals.acts||[]).map(function(a){ return a.t; }).join('\n'),
     tree:vals.tree||(vals.tree0||{t:'',d:'',cur:0,items:[]}),
     minds:vals.minds||[], models:vals.models||[], cards:vals.cards||[],
@@ -139,7 +138,6 @@ function edit(id){
     p2.cat=o.cat.trim();
     p2.why=o.why.trim();
     p2.entry=o.entry.trim();
-    p2.next=o.next.trim();
     p2.done=o.done.trim();
     var old={}; (p2.acts||[]).forEach(function(a){ old[a.t]=a.done; });
     p2.acts=o.acts.split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(t){ return {t:t,done:!!old[t]}; });
