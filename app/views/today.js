@@ -196,14 +196,6 @@ function actions(p){
     +'<button class="outline" data-act="today.back"'+(canBack?'':' disabled')+'>← 上一步</button>'
     +'<button class="outline" data-act="today.advance">下一步 →</button>'
     +'</div>';
-  h+='<div class="after">'
-    +'<button data-act="rt.pick">换项目</button>'
-    +'<button data-act="today.jump">跳到…</button>'
-    +'<button data-act="today.preempt">被更紧急的打断</button>'
-    +'<button data-act="today.inbox">记一件（收件箱）</button>'
-    +'<button data-act="today.export">导出今日卡</button>'
-    +'<button data-act="proj.detail" data-id="'+p.uid+'">改这一层</button>'
-    +'</div>';
   return h;
 }
 
@@ -226,36 +218,11 @@ function life(){
 }
 
 /* ---------- 收件箱面板 ---------- */
-function inboxPanel(){
-  var items=App.db.inbox.filter(function(x){ return !x.done; });
-  var cards=App.db.methods.filter(function(m){ return m.kind==='scene'; }).slice(0,6);
-  var h='<section class="focus inbox">';
-  h+='<div class="boxhead"><span>收件箱</span><span>'+items.length+'</span></div>';
-  h+='<div class="cap"><input id="capInput" placeholder="一句话丢进来"><button data-act="today.cap-add">记</button></div>';
-  h+='<div class="list">'+items.slice(0,10).map(function(x){
-    return '<div class="item"><span>'+U.esc(x.t)+'</span>'
-      +'<button data-act="today.inbox-to-plan" data-id="'+x.id+'">转今天</button>'
-      +'<button data-act="today.inbox-to-next" data-id="'+x.id+'">设为下一步</button>'
-      +'<button data-act="today.inbox-to-project" data-id="'+x.id+'">变项目</button>'
-      +'<button data-act="today.inbox-done" data-id="'+x.id+'">✓</button>'
-      +'<button data-act="today.inbox-del" data-id="'+x.id+'">×</button></div>';
-  }).join('')+(items.length?'':'<div class="muted">空</div>')+'</div>';
-  if(cards.length){
-    h+='<div class="boxhead" style="margin-top:14px"><span>场景卡</span></div>';
-    h+=cards.map(function(c){
-      return '<div class="scene"><b>'+U.esc(c.if||'')+'</b><span>'+U.esc(c.then||'')+'</span></div>';
-    }).join('');
-  }
-  h+='<div class="after"><button data-act="today.inbox">收起</button></div>';
-  h+='</section>';
-  return h;
-}
-
-/* ---------- 下方信息 ---------- */
 function todaySide(){
   var db=App.db;
   var plan=db.plans.day||[];
   var done=plan.filter(function(x){ return x.done; }).length;
+  var inbox=(db.inbox||[]).filter(function(x){ return !x.done; });
   var h='<section class="panelbox"><div class="boxhead"><span>今天 3 件</span><span>'+done+'/'+plan.length+'</span></div>'
     +'<div class="list">'+plan.map(function(x,i){
       return '<div class="chk" data-act="today.plan-toggle" data-i="'+i+'"><span class="boxmark'+(x.done?' on':'')+'"></span>'
@@ -263,6 +230,13 @@ function todaySide(){
         +'<button data-act="today.plan-del" data-i="'+i+'">×</button></div>';
     }).join('')+(plan.length?'':'<div class="muted">还没有</div>')+'</div>'
     +'<div class="cap"><input id="planInput" placeholder="加一件"><button data-act="today.plan-add">加</button></div></section>';
+  h+='<section class="panelbox"><div class="boxhead"><span>记一件</span><span>'+inbox.length+' 条待处理</span></div>'
+    +'<div class="cap"><input id="capInput" placeholder="想到什么，先记下来"><button data-act="today.cap-add">记</button></div>'
+    +'<div class="list">'+inbox.slice(0,6).map(function(x){
+      return '<div class="item"><span>'+U.esc(x.t)+'</span>'
+        +'<button data-act="today.inbox-done" data-id="'+x.id+'">✓</button>'
+        +'<button data-act="today.inbox-del" data-id="'+x.id+'">×</button></div>';
+    }).join('')+(inbox.length?'':'<div class="muted">空</div>')+'</div></section>';
   h+='<section class="panelbox"><div class="boxhead"><span>今天记一行</span><span>可选</span></div>'
     +'<textarea id="diaryText" rows="4" placeholder="做了什么，结果是什么">'+U.esc(db.diary[U.todayKey()]||'')+'</textarea>'
     +'<div class="cap"><button data-act="today.diary-save">保存</button></div></section>';
@@ -418,7 +392,6 @@ V.render = function(){
     +todaySide()
     +'</aside>'
     +'</div>'
-    +(App.state.fold==='inbox'?inboxPanel():'');
 };
 V.bind = function(){
   var cap=U.$('capInput');
@@ -499,33 +472,6 @@ App.action('today.stage', function(d){
 });
 
 /* ---------- 收件箱 ---------- */
-App.action('today.preempt', function(){
-  var db=App.db, cur=P.current();
-  var cand=db.projects.filter(function(x){ return !x.archived&&(!cur||x.uid!==cur.uid); }).slice(0,20);
-  var h='<div class="jumpbox">';
-  h+='<div class="jh">先保存现场</div>';
-  h+='<div class="muted">当前项目「'+U.esc(cur?cur.name:'无')+'」会暂停，不会丢；回来接着做。</div>';
-  h+='<div class="jh">切到哪个更紧急的？</div>';
-  h+=cand.length?cand.map(function(x){ return '<button data-act="today.preempt-to" data-id="'+x.uid+'">'+U.esc(x.name)+'</button>'; }).join(''):'<span class="muted">没有别的项目</span>';
-  h+='<div class="jh">或者</div>';
-  h+='<button data-act="today.inbox">先记下来，不切</button>';
-  h+='</div>';
-  App.modal.open({title:'被更紧急的事打断',body:h});
-});
-App.action('today.preempt-to', function(d){
-  var db=App.db, cur=P.current();
-  if(cur){
-    cur.paused=true;
-    cur.pausedAt=Date.now();
-    if(db.paused.indexOf(cur.uid)<0) db.paused.unshift(cur.uid);
-  }
-  var p=P.byId(d.id);
-  if(!p) return;
-  db.current=p.uid;
-  p.paused=false;
-  db.paused=db.paused.filter(function(x){ return x!==p.uid; });
-    App.saveNow(); App.modal.close(); App.render(); U.toast('已切到「'+p.name+'」');
-});
 App.action('today.resume', function(d){
   var db=App.db, cur=P.current();
   var id=d.id||db.paused[0];
@@ -537,57 +483,6 @@ App.action('today.resume', function(d){
   p.paused=false;
   db.paused=db.paused.filter(function(x){ return x!==p.uid; });
     App.saveNow(); App.modal.close(); App.render(); U.toast('回到「'+p.name+'」');
-});
-App.action('today.jump', function(){
-  var db=App.db;
-  var plan=(db.plans.day||[]).filter(function(x){ return !x.done; });
-  var cand=db.projects.filter(function(p){ return !p.archived&&!App.slots.has(p.uid)&&!App.slots.isCand(p.uid); }).slice(0,5);
-  var inbox=db.inbox.filter(function(x){ return !x.done; }).slice(0,5);
-  var h='<div class="jumpbox"><div class="jh">今天 3 件</div>';
-  h+=plan.length?plan.map(function(x,i){ return '<button data-act="today.jump-plan" data-i="'+i+'">'+U.esc(x.t)+'</button>'; }).join(''):'<span class="muted">空</span>';
-  h+='<div class="jh">候选项目</div>';
-  h+=cand.length?cand.map(function(p){ return '<button data-act="proj.start" data-id="'+p.uid+'">'+U.esc(p.name)+'</button>'; }).join(''):'<span class="muted">空</span>';
-  h+='<div class="jh">收件箱</div>';
-  h+=inbox.length?inbox.map(function(x){ return '<button data-act="today.inbox-to-next" data-id="'+x.id+'">'+U.esc(x.t)+'</button>'; }).join(''):'<span class="muted">空</span>';
-  h+='</div>';
-  App.modal.open({title:'跳到',body:h});
-});
-App.action('today.jump-plan', function(d){
-  var x=App.db.plans.day[+d.i];
-  if(!x) return;
-  var p=P.current();
-  if(p){ p.next=x.t; if(p.tree) p.tree.d=x.t; App.saveNow(); }
-  App.modal.close(); U.toast('已设为下一步'); App.render();
-});
-App.action('today.export', function(){
-  var p=P.current();
-  var plan=(App.db.plans.day||[]).slice(0,3);
-  var path=[];
-  if(p&&p.tree){ var n=p.tree; while(n){ path.push(n.t); n=(n.items&&n.items.length)?n.items[Math.min(n.cur||0,n.items.length-1)]:null; } }
-  var lines=[];
-  lines.push('编程我的人生 · 今日卡  '+U.todayKey());
-  lines.push('');
-  lines.push('现在：'+(path[path.length-1]||'无'));
-  lines.push('路径：'+path.join(' > '));
-  lines.push('下一步：'+((p&&P.next(p))||'无'));
-  lines.push('入口：'+((p&&p.entry)||'无'));
-  lines.push('');
-  lines.push('今天 3 件：');
-  plan.forEach(function(x,i){ lines.push((i+1)+'. ['+(x.done?'x':' ')+'] '+x.t); });
-  lines.push('');
-  lines.push('随身 5 条：');
-  lines.push('1. 我在哪？下一步是什么？卡在哪？');
-  lines.push('2. 只做当前下一步的 2 分钟入口');
-  lines.push('3. 生活时间合法休息，不欠账');
-  lines.push('4. 卡住：起不来/怕做砸/不想做/没电，选一个');
-  lines.push('5. 被打断就记下来，回主线');
-  var txt=lines.join('\n');
-  try{ if(typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt); }catch(e){}
-  App.modal.open({title:'今日卡（已复制）',body:'<pre class="cardpre">'+U.esc(txt)+'</pre>'});
-});
-App.action('today.inbox', function(){
-  App.state.fold=(App.state.fold==='inbox')?'':'inbox';
-  App.render();
 });
 App.action('today.cap-add', function(){
   var el=U.$('capInput'); if(!el) return;
