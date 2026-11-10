@@ -551,3 +551,10 @@ textarea{resize:vertical}
 .slotstat{font-size:11px;color:var(--dim);margin:10px 0 0;letter-spacing:.5px}
 .pbtns button[data-act="proj.slot-add"],.pbtns button[data-act="proj.cand-add"]{color:#7fb2ff}
 .pbtns button[data-act="proj.slot-del"],.pbtns button[data-act="proj.cand-del"]{color:var(--dim)}
+
+
+/* 详情页分块 */
+.dv-card{border-left:2px solid var(--line);padding:2px 0 2px 8px;margin:4px 0;font-size:12px;line-height:1.7}
+.dv-card b{color:var(--text);font-weight:600;margin-right:6px}
+.dv-card span{color:var(--muted)}
+.detailview .pc-edit{float:right}

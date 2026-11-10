@@ -126,6 +126,7 @@ function focus(p){
   }
   h+='<div class="fline big"><span class="fk">现在这一步</span><span class="fv">'+U.esc(main)+'</span></div>';
   if(mainD) h+='<div class="fline dim"><span class="fk">这一步要什么</span><span class="fv">'+U.esc(mainD)+'</span></div>';
+  h+='<div class="fline dim"><span class="fk">属于</span><span class="fv">第 '+((parent&&parent.items)?((parent.cur||0)+1)+' / '+parent.items.length+' 段':'—')+'</span></div>';
   h+=nextBlock(path,leaf,parent);
   if(prevChild) h+='<div class="fline dim"><span class="fk">上一步</span><span class="fv">'+U.esc(prevChild.t||'')+'</span></div>';
   if(ntotal) h+='<div class="fline dim"><span class="fk">本层进度</span><span class="fv">'+(ni+1)+' / '+ntotal+'</span></div>';
@@ -286,7 +287,6 @@ function projCard(p){
   h+='<div class="pc-line"><i>年龄段</i><span>'+U.esc(tags)+'</span></div>';
   if(goals.length) h+='<div class="pc-line"><i>目标</i><span>'+goals.map(function(g){return '<span class="tag">'+U.esc(g)+'</span>';}).join(' ')+'</span></div>';
   h+='<div class="pc-line"><i>入口</i><span>'+(p.entry?U.esc(p.entry):'<em>未写</em>')+'</span></div>';
-  h+='<div class="pc-line"><i>下一步</i><span>'+(P.next(p)?U.esc(P.next(p)):'<em>未写</em>')+'</span></div>';
   h+='<div class="pc-line"><i>进度</i><span>'+pr.done+'/'+pr.total+' 步 · 完成标准：'+(p.done?U.esc(p.done):'<em>未写</em>')+'</span></div>';
   if((p.assets||[]).length) h+='<div class="pc-line"><i>素材</i><span>'+p.assets.map(function(a){ return U.esc(a.t); }).join('、')+'</span></div>';
   if((p.outputs||[]).length) h+='<div class="pc-line"><i>产出</i><span>'+p.outputs.map(function(a){ return U.esc(a.t); }).join('、')+'</span></div>';
@@ -299,38 +299,68 @@ function detailView(p){
   var db=App.db;
   var key=U.todayKey()+':'+p.uid;
   var note=(db.notes&&db.notes[key])||'';
-  var gs=(p.goals||[]).map(function(gid){
-    var found=null;
-    Object.keys(db.goalTree||{}).forEach(function(age){
-      (db.goalTree[age]||[]).forEach(function(g){ if(g.uid===gid) found=g; });
-    });
-    return found?found.t:null;
-  }).filter(Boolean);
+  var ms=(db.methods||[]).filter(function(m){ return m.kind==='scene'; });
+  var cardIds=p.cards||[];
+  var cards=ms.filter(function(m){ return cardIds.indexOf(m.uid)>=0; });
+  var minds=(p.minds||[]).map(function(id){ return (db.mindsets||[]).filter(function(x){ return x.uid===id; })[0]; }).filter(Boolean);
+  var models=(p.models||[]).map(function(id){ return (db.models||[]).filter(function(x){ return x.uid===id; })[0]; }).filter(Boolean);
+  var path=insidePath(p);
+  var leaf=path[path.length-1];
+  var stageTotal=(p.tree&&p.tree.items)?p.tree.items.length:0;
+  var stageIdx=(p.tree&&p.tree.items)?((p.tree.cur||0)+1):0;
+  var acts=p.acts||[], actsDone=acts.filter(function(x){ return x.done; }).length;
+
   var h='<section class="detailview">';
-  h+='<div class="dv-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span></div>';
-  if(p.why) h+='<div class="dv-block"><i>为什么</i><p>'+U.esc(p.why)+'</p></div>';
-  h+='<div class="dv-block"><i>完成标准</i><p>'+(p.done?U.esc(p.done):'<em>未写</em>')+'</p></div>';
-  if(gs.length) h+='<div class="dv-block"><i>服务的目标</i><p>'+gs.map(function(g){ return '<span class="tag">'+U.esc(g)+'</span>'; }).join(' ')+'</p></div>';
-  if((p.assets||[]).length){
-    h+='<div class="dv-block"><i>素材</i><ul>'+p.assets.map(function(a){
-      return '<li>'+U.esc(a.t)+(a.u?' <span class="muted">'+U.esc(a.u)+'</span>':'')+'</li>';
-    }).join('')+'</ul></div>';
-  }
-  if((p.outputs||[]).length){
-    h+='<div class="dv-block"><i>产出</i><ul>'+p.outputs.map(function(a){
-      return '<li>'+U.esc(a.t)+(a.u?' <span class="muted">'+U.esc(a.u)+'</span>':'')+'</li>';
-    }).join('')+'</ul></div>';
-  }
-  if((p.minds||[]).length||(p.models||[]).length){
-    h+='<div class="dv-block"><i>关联</i><p>';
-    (p.minds||[]).forEach(function(id){ var m=(db.mindsets||[]).filter(function(x){return x.uid===id;})[0]; if(m) h+='<span class="tag">'+U.esc(m.name)+'</span> '; });
-    (p.models||[]).forEach(function(id){ var m=(db.models||[]).filter(function(x){return x.uid===id;})[0]; if(m) h+='<span class="tag">'+U.esc(m.name)+'</span> '; });
-    h+='</p></div>';
-  }
+  h+='<div class="dv-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span><span class="pc-edit" data-act="proj.detail" data-id="'+p.uid+'">编辑</span></div>';
+
+  // 当前在哪
+  h+='<div class="dv-block"><i>当前在哪</i>';
+  if(stageTotal) h+='<p>流程：共 '+stageTotal+' 段，当前第 '+stageIdx+' 段</p>';
+  if(leaf) h+='<p>当前这一步：<b>'+U.esc(leaf.t||'（空）')+'</b></p>';
+  if(leaf&&leaf.d) h+='<p>这一步要什么：'+U.esc(leaf.d)+'</p>';
+  if(!stageTotal&&!leaf) h+='<p><em>还没有树。点上方「树」页的「去加第一层」。</em></p>';
+  h+='</div>';
+
+  // 输入 / 输出
+  h+='<div class="dv-block"><i>输入（素材）</i>';
+  if((p.assets||[]).length) h+='<ul>'+p.assets.map(function(x){ return '<li>'+U.esc(x.t)+(x.u?' <span class="muted">'+U.esc(x.u)+'</span>':'')+'</li>'; }).join('')+'</ul>';
+  else h+='<p><em>无</em></p>';
+  h+='</div>';
+
+  h+='<div class="dv-block"><i>输出（产出）</i>';
+  if((p.outputs||[]).length) h+='<ul>'+p.outputs.map(function(x){ return '<li>'+U.esc(x.t)+(x.u?' <span class="muted">'+U.esc(x.u)+'</span>':'')+'</li>'; }).join('')+'</ul>';
+  else h+='<p><em>无</em></p>';
+  h+='</div>';
+
+  // 步骤
+  h+='<div class="dv-block"><i>步骤</i>';
+  if(acts.length) h+='<p>'+actsDone+' / '+acts.length+' 完成</p><ul>'+acts.map(function(x){ return '<li>'+(x.done?'✓ ':'○ ')+U.esc(x.t)+'</li>'; }).join('')+'</ul>';
+  else h+='<p><em>无</em></p>';
+  h+='</div>';
+
+  // 场景卡
+  h+='<div class="dv-block"><i>这个项目的场景卡</i>';
+  if(cards.length) h+=cards.map(function(c){
+    return '<div class="dv-card"><b>'+U.esc(c.if||'')+'</b><span>→ '+U.esc(c.then||'')+'</span></div>';
+  }).join('');
+  else h+='<p><em>未选。去项目详情「这个项目用哪几张场景卡」勾选。</em></p>';
+  h+='</div>';
+
+  // 心态 / 思维
+  h+='<div class="dv-block"><i>关联心态</i>';
+  if(minds.length) h+=minds.map(function(m){ return '<div class="dv-card"><b>'+U.esc(m.name)+'</b><span>'+U.esc(m.one||'')+'</span></div>'; }).join('');
+  else h+='<p><em>无</em></p>';
+  h+='</div>';
+
+  h+='<div class="dv-block"><i>关联思维</i>';
+  if(models.length) h+=models.map(function(m){ return '<div class="dv-card"><b>'+U.esc(m.name)+'</b><span>'+U.esc(m.one||'')+'</span></div>'; }).join('');
+  else h+='<p><em>无</em></p>';
+  h+='</div>';
+
+  // 笔记
   h+='<div class="dv-block"><i>今天的笔记</i>'
     +'<textarea id="dvNote" rows="10" data-uid="'+p.uid+'" placeholder="随便写：想法、卡住的地方、要记的事……">'+U.esc(note)+'</textarea>'
     +'<div class="cap"><button data-act="today.note-save" data-id="'+p.uid+'">保存笔记</button><span class="muted">只存今天的</span></div></div>';
-  h+='<div class="cap"><button data-act="proj.detail" data-id="'+p.uid+'">编辑项目</button></div>';
   h+='</section>';
   return h;
 }

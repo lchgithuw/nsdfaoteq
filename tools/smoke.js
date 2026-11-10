@@ -233,6 +233,17 @@ A.state.midMode='detail'; A.render();
 A.actions['today.mid']({v:'tree'});
 if(!/ladder/.test(getEl('view').innerHTML)) throw new Error('tree view missing');
 console.log('flow: mid view toggle OK');
+// 详情页分块
+A.state.midMode='detail'; loc.hash='#today'; A.render();
+let dv=getEl('view').innerHTML;
+['当前在哪','输入（素材）','输出（产出）','步骤','这个项目的场景卡','关联心态','关联思维'].forEach(function(k){
+  if(dv.indexOf(k)<0) throw new Error('detail block missing: '+k);
+});
+// 项目卡不再显示"下一步"
+if(/pc-line"><i>下一步/.test(dv)) throw new Error('card next-line still present');
+console.log('flow: detail blocks OK');
+A.state.midMode='tree';
+
 
 
 A.actions['today.preempt']({});
