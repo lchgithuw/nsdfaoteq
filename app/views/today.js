@@ -370,17 +370,6 @@ function candList(cur){
   h+='</aside>';
   return h;
 }
-function slotBar(){
-  var db=App.db, cur=P.current();
-  var slots=(db.daySlots||[]).map(P.byId).filter(Boolean);
-  if(!slots.length) return '';
-  return '<div class="slotbar"><span class="slabel">今天在跑</span>'
-    +slots.map(function(x){
-      return '<button class="'+(cur&&x.uid===cur.uid?'on':'')+'" data-act="today.switch" data-id="'+x.uid+'">'+U.esc(x.name.slice(0,12))+'</button>';
-    }).join('')
-    +'<span class="slabel dim">'+slots.length+'/'+App.LIMITS.day+'</span></div>';
-}
-
 V.render = function(){
   var db=App.db;
   if(db.runtime.mode==='life') return top()+'<div class="todaygrid"><aside class="tgl-left">'+candList(null)+'</aside><main class="tgl-mid">'+life()+'</main><aside class="tgl-right">'+todaySide()+'</aside></div>';
@@ -395,7 +384,6 @@ V.render = function(){
   }
   return top()
     +pausedBar()
-    +slotBar()
     +'<div class="todaygrid">'
     +'<aside class="tgl-left">'+candList(p)+'</aside>'
     +'<main class="tgl-mid">'

@@ -194,8 +194,23 @@ if(A.db.daySlots.length!==5) throw new Error('slot cap not enforced');
 A.actions['today.slot-remove']({id:all[0].uid});
 if(A.db.daySlots.length!==4) throw new Error('slot remove failed');
 console.log('flow: day slots cap OK');
+// 项目页：加入今日 / 候选，超限拒绝
+loc.hash='#projects'; A.render();
+let pv=getEl('view').innerHTML;
+if(!/今日 /.test(pv)||!/候选 /.test(pv)) throw new Error('slot stat missing');
+const someP=A.db.projects.filter(function(x){return !x.archived;})[7];
+A.db.daySlots=[]; A.db.active=[];
+A.actions['proj.slot-add']({id:someP.uid});
+if(A.db.daySlots.indexOf(someP.uid)<0) throw new Error('proj slot add failed');
+A.actions['proj.cand-add']({id:someP.uid});
+if(A.db.active.indexOf(someP.uid)<0) throw new Error('proj cand add failed');
+A.actions['proj.slot-del']({id:someP.uid});
+if(A.db.daySlots.indexOf(someP.uid)>=0) throw new Error('proj slot del failed');
+console.log('flow: project slot/cand OK');
+
 
 // 中间区切换 + 笔记
+loc.hash='#today';
 A.actions['today.mid']({v:'detail'});
 if(!/今天的笔记/.test(getEl('view').innerHTML)) throw new Error('detail view missing');
 A.state.midMode='detail'; A.render();
