@@ -4,9 +4,10 @@ var App = window.App = window.App || {};
 App.views = {};
 App.actions = {};
 App.LS = 'brensheng.v5';
+App.LIMITS = { day:5, cand:10 };
 App.OLD = 'lifeos.v3';
 App.db = null;
-App.state = { fold:'', triage:'', projTab:'current', projQ:'', libTab:'scene', libCat:'', moveMode:'说', libQ:'', libManage:false, libExpand:'' };
+App.state = { fold:'', triage:'', projTab:'current', projQ:'', libTab:'scene', libCat:'', moveMode:'说', libQ:'', libManage:false, libExpand:'', midMode:'tree', curAge:'' };
 
 /* ---------- 工具 ---------- */
 var U = App.util = {};
@@ -103,9 +104,20 @@ App.migrate = function(d){
     return p;
   });
   d.active=d.active||[];
+  d.daySlots=Array.isArray(d.daySlots)?d.daySlots:[];
+  d.dayDate=d.dayDate||U.todayKey();
+  // 跨天：清空今日槽（项目本身不变）
+  if(d.dayDate!==U.todayKey()){ d.dayDate=U.todayKey(); d.daySlots=[]; }
+  // 旧 active 迁移：最多取 5 个进今日槽
+  if(!d.daySlots.length&&(d.active||[]).length){ d.daySlots=d.active.slice(0,App.LIMITS.day); }
+  d.daySlots=d.daySlots.filter(function(id){ return d.projects.some(function(p){ return p.uid===id&&!p.archived; }); }).slice(0,App.LIMITS.day);
+  if(d.daySlots.indexOf(d.current)<0&&d.current&&d.projects.some(function(p){ return p.uid===d.current&&!p.archived; })){
+    if(d.daySlots.length<App.LIMITS.day) d.daySlots.push(d.current);
+  }
   d.paused=d.paused||[];
   d.mindsets=d.mindsets||[]; d.models=d.models||[]; d.methods=d.methods||[];
-  d.inbox=d.inbox||[]; d.diary=d.diary||{}; d.wins=d.wins||{};
+  d.inbox=d.inbox||[];
+  d.notes=d.notes||{}; d.diary=d.diary||{}; d.wins=d.wins||{};
   d.meta=d.meta||{};
   if(d.meta.onboarded==null) d.meta.onboarded=false;
   if(!d.meta.movesSeeded){

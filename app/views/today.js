@@ -297,23 +297,88 @@ function projCard(p){
   h+='</section>';
   return h;
 }
-/* ---------- 候选项目列表 ---------- */
+
+/* ---------- 中间区：详情 + 笔记 ---------- */
+function detailView(p){
+  var db=App.db;
+  var key=U.todayKey()+':'+p.uid;
+  var note=(db.notes&&db.notes[key])||'';
+  var gs=(p.goals||[]).map(function(gid){
+    var found=null;
+    Object.keys(db.goalTree||{}).forEach(function(age){
+      (db.goalTree[age]||[]).forEach(function(g){ if(g.uid===gid) found=g; });
+    });
+    return found?found.t:null;
+  }).filter(Boolean);
+  var h='<section class="detailview">';
+  h+='<div class="dv-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span></div>';
+  if(p.why) h+='<div class="dv-block"><i>为什么</i><p>'+U.esc(p.why)+'</p></div>';
+  h+='<div class="dv-block"><i>完成标准</i><p>'+(p.done?U.esc(p.done):'<em>未写</em>')+'</p></div>';
+  if(gs.length) h+='<div class="dv-block"><i>服务的目标</i><p>'+gs.map(function(g){ return '<span class="tag">'+U.esc(g)+'</span>'; }).join(' ')+'</p></div>';
+  if((p.assets||[]).length){
+    h+='<div class="dv-block"><i>素材</i><ul>'+p.assets.map(function(a){
+      return '<li>'+U.esc(a.t)+(a.u?' <span class="muted">'+U.esc(a.u)+'</span>':'')+'</li>';
+    }).join('')+'</ul></div>';
+  }
+  if((p.outputs||[]).length){
+    h+='<div class="dv-block"><i>产出</i><ul>'+p.outputs.map(function(a){
+      return '<li>'+U.esc(a.t)+(a.u?' <span class="muted">'+U.esc(a.u)+'</span>':'')+'</li>';
+    }).join('')+'</ul></div>';
+  }
+  if((p.minds||[]).length||(p.models||[]).length){
+    h+='<div class="dv-block"><i>关联</i><p>';
+    (p.minds||[]).forEach(function(id){ var m=(db.mindsets||[]).filter(function(x){return x.uid===id;})[0]; if(m) h+='<span class="tag">'+U.esc(m.name)+'</span> '; });
+    (p.models||[]).forEach(function(id){ var m=(db.models||[]).filter(function(x){return x.uid===id;})[0]; if(m) h+='<span class="tag">'+U.esc(m.name)+'</span> '; });
+    h+='</p></div>';
+  }
+  h+='<div class="dv-block"><i>今天的笔记</i>'
+    +'<textarea id="dvNote" rows="10" data-uid="'+p.uid+'" placeholder="随便写：想法、卡住的地方、要记的事……">'+U.esc(note)+'</textarea>'
+    +'<div class="cap"><button data-act="today.note-save" data-id="'+p.uid+'">保存笔记</button><span class="muted">只存今天的</span></div></div>';
+  h+='<div class="cap"><button data-act="proj.detail" data-id="'+p.uid+'">编辑项目</button></div>';
+  h+='</section>';
+  return h;
+}
+/* ---------- 今日槽 + 候选 ---------- */
+function isInSlots(uid){ return (App.db.daySlots||[]).indexOf(uid)>=0; }
+function slotRow(x,cur){
+  var isCur=cur&&x.uid===cur.uid;
+  return '<div class="candrow'+(isCur?' cur':'')+(x.paused?' paused':'')+'">'
+    +'<span class="candname" data-act="today.switch" data-id="'+x.uid+'">'+U.esc(x.name)+'</span>'
+    +'<span class="candnext">'+U.esc(P.next(x)||'未设置下一步')+'</span>'
+    +(isCur?'<span class="tag">当前</span>':'')
+    +'<span class="candops">'
+    +(x.paused?'<button data-act="today.resume" data-id="'+x.uid+'">恢复</button>':'')
+    +'<button data-act="today.slot-remove" data-id="'+x.uid+'">移出</button></span></div>';
+}
 function candList(cur){
   var db=App.db;
-  var arr=db.active.map(P.byId).filter(function(x){ return x&&!x.archived; });
-  var rest=db.projects.filter(function(x){ return !x.archived&&db.active.indexOf(x.uid)<0; }).slice(0,8);
-  function row(x){
-    var isCur=cur&&x.uid===cur.uid;
-    return '<div class="candrow'+(isCur?' cur':'')+'" data-act="today.switch" data-id="'+x.uid+'">'
-      +'<span class="candname">'+U.esc(x.name)+'</span>'
-      +'<span class="candnext">'+U.esc(P.next(x)||'未设置下一步')+'</span>'
-      +(isCur?'<span class="tag">当前</span>':'')+'</div>';
-  }
-  return '<aside class="cands"><div class="candhead">切换项目<span class="muted">'+arr.length+' 个在跑</span></div>'
-    +arr.map(row).join('')
-    +(rest.length?'<div class="candhead">候选<span class="muted">'+rest.length+'</span></div>'+rest.map(row).join(''):'')
-    +'<div class="cap"><button data-act="proj.new">+ 新项目</button></div>'
-    +'</aside>';
+  var slots=(db.daySlots||[]).map(P.byId).filter(Boolean);
+  var cands=(db.active||[]).map(P.byId).filter(function(x){ return x&&!x.archived&&db.daySlots.indexOf(x.uid)<0; });
+  var others=db.projects.filter(function(x){
+    return !x.archived&&db.active.indexOf(x.uid)<0;
+  });
+  var h='<aside class="cands">';
+  h+='<div class="candhead">今天在跑<span class="muted">'+slots.length+'/'+App.LIMITS.day+'</span></div>';
+  h+=slots.length?slots.map(function(x){ return slotRow(x,cur); }).join(''):'<div class="muted" style="padding:6px 8px">空。从下面加入。</div>';
+  h+='<div class="candhead">候选<span class="muted">'+cands.length+'/'+App.LIMITS.cand+'</span></div>';
+  h+=cands.length?cands.map(function(x){ return slotRow(x,cur); }).join(''):'<div class="muted" style="padding:6px 8px">空</div>';
+  h+='<div class="candhead">全部项目<span class="muted">点击加入候选</span></div>';
+  h+='<div class="candpick">'+others.slice(0,40).map(function(x){
+    return '<button data-act="today.cand-add" data-id="'+x.uid+'">'+U.esc(x.name)+'</button>';
+  }).join('')+'</div>';
+  h+='<div class="cap"><button data-act="proj.new">+ 新项目</button></div>';
+  h+='</aside>';
+  return h;
+}
+function slotBar(){
+  var db=App.db, cur=P.current();
+  var slots=(db.daySlots||[]).map(P.byId).filter(Boolean);
+  if(!slots.length) return '';
+  return '<div class="slotbar"><span class="slabel">今天在跑</span>'
+    +slots.map(function(x){
+      return '<button class="'+(cur&&x.uid===cur.uid?'on':'')+'" data-act="today.switch" data-id="'+x.uid+'">'+U.esc(x.name.slice(0,12))+'</button>';
+    }).join('')
+    +'<span class="slabel dim">'+slots.length+'/'+App.LIMITS.day+'</span></div>';
 }
 
 V.render = function(){
@@ -330,13 +395,14 @@ V.render = function(){
   }
   return top()
     +pausedBar()
+    +slotBar()
     +'<div class="todaygrid">'
     +'<aside class="tgl-left">'+candList(p)+'</aside>'
     +'<main class="tgl-mid">'
-    +projCard(p)
-    +ladder(p)
-    +focus(p)
-    +actions(p)
+    +'<div class="midtabs"><button class="'+(App.state.midMode!=='detail'?'on':'')+'" data-act="today.mid" data-v="tree">树</button><button class="'+(App.state.midMode==='detail'?'on':'')+'" data-act="today.mid" data-v="detail">详情 / 笔记</button></div>'
+    +(App.state.midMode==='detail'
+        ? projCard(p)+detailView(p)
+        : projCard(p)+ladder(p)+focus(p)+actions(p))
     +'</main>'
     +'<aside class="tgl-right">'
     +todaySide()
@@ -362,6 +428,39 @@ function advanceLeaf(p){
   if(up){ up.node.cur=up.idx; return true; }
   return false;
 }
+App.action('today.mid', function(d){
+  App.state.midMode=d.v; App.render();
+});
+App.action('today.note-save', function(d){
+  var el=U.$('dvNote'); if(!el) return;
+  App.db.notes=App.db.notes||{};
+  App.db.notes[U.todayKey()+':'+(d.id||el.getAttribute('data-uid'))]=el.value;
+  App.saveNow(); U.toast('笔记已保存');
+});
+App.action('today.cand-add', function(d){
+  var db=App.db;
+  if(!P.byId(d.id)) return;
+  var h=(db.active||[]);
+  if(h.indexOf(d.id)>=0){ U.toast('已经是候选'); return; }
+  var cands=h.map(P.byId).filter(function(x){ return x&&!x.archived&&db.daySlots.indexOf(x.uid)<0; });
+  if(cands.length>=App.LIMITS.cand){ U.toast('候选已满 '+App.LIMITS.cand+' 个，先移出一个'); return; }
+  h.push(d.id); App.saveNow(); App.render(); U.toast('已加入候选');
+});
+App.action('today.slot-add', function(d){
+  var db=App.db;
+  if(!P.byId(d.id)) return;
+  if(isInSlots(d.id)){ U.toast('已在今天'); return; }
+  if(db.daySlots.length>=App.LIMITS.day){ U.toast('今天最多 '+App.LIMITS.day+' 个项目，先移出一个'); return; }
+  db.daySlots.push(d.id);
+  if(db.active.indexOf(d.id)<0) db.active.push(d.id);
+  App.saveNow(); App.render(); U.toast('已加入今天');
+});
+App.action('today.slot-remove', function(d){
+  var db=App.db;
+  db.daySlots=db.daySlots.filter(function(x){ return x!==d.id; });
+  if(db.current===d.id) db.current=null;
+  App.saveNow(); App.render(); U.toast('已移出今天');
+});
 App.action('today.switch', function(d){
   if(!P.byId(d.id)) return;
   var cur=P.current();
@@ -370,6 +469,10 @@ App.action('today.switch', function(d){
   var p=P.byId(d.id); if(p) p.paused=false;
   App.db.paused=App.db.paused.filter(function(x){ return x!==d.id; });
   if(App.db.active.indexOf(d.id)<0) App.db.active.push(d.id);
+  if(App.db.daySlots.indexOf(d.id)<0){
+    if(App.db.daySlots.length>=App.LIMITS.day){ U.toast('今天最多 '+App.LIMITS.day+' 个项目'); }
+    else App.db.daySlots.push(d.id);
+  }
   App.saveNow(); App.render();
 });
 App.action('today.advance', function(){

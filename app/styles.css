@@ -515,3 +515,36 @@ textarea{resize:vertical}
 .tgl-mid{display:flex;flex-direction:column;gap:12px;min-width:0}
 .tgl-left .cands,.tgl-right .panelbox{background:#0f141a;border:1px solid var(--line);border-radius:8px;padding:10px}
 .tgl-left .candhead{margin-top:2px}
+
+
+/* 今日槽条 + 候选操作 */
+.slotbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0 0}
+.slotbar .slabel{font-size:10px;letter-spacing:1px;color:var(--dim);margin-right:4px}
+.slotbar .slabel.dim{color:#3a4656}
+.slotbar button{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 10px}
+.slotbar button.on{background:var(--accent);border-color:var(--accent);color:#14100a;font-weight:600}
+.candrow .candname{cursor:pointer}
+.candrow .candname:hover{color:var(--accent)}
+.candrow.paused{opacity:.6}
+.candops{margin-left:auto;display:flex;gap:3px}
+.candops button{font-size:9px;color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+.candops button:hover{color:var(--accent);border-color:var(--accent)}
+.candpick{max-height:200px;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:2px 0}
+.candpick button{text-align:left;font-size:11px;color:var(--dim);padding:3px 6px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.candpick button:hover{background:#151b22;color:var(--accent)}
+
+/* 中间区切换 */
+.midttabs,.midtabs{display:flex;gap:4px;margin-bottom:-4px}
+.midttabs button,.midtabs button{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:6px 6px 0 0;padding:4px 10px;border-bottom:0}
+.midtabs button.on{background:#0f141a;color:var(--accent);border-color:var(--line)}
+
+/* 详情 / 笔记 */
+.detailview{background:#0f141a;border:1px solid var(--line);border-radius:8px;padding:14px}
+.dv-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.dv-head b{font-size:15px}
+.dv-block{margin:10px 0}
+.dv-block i{display:block;font-style:normal;font-size:10px;color:var(--dim);letter-spacing:.5px;margin-bottom:3px}
+.dv-block p{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.dv-block ul{margin:0;padding-left:16px;font-size:12px;color:var(--muted);line-height:1.8}
+.dv-block em{color:var(--dim);font-style:normal}
+.dv-block textarea{font-size:13px;line-height:1.8;background:#0a0e13}

@@ -177,11 +177,32 @@ A.modal.close();
 console.log('flow: today card export OK');
 if(!/todaygrid/.test(getEl('view').innerHTML)) throw new Error('three column missing');
 if(!/今天 3 件/.test(getEl('view').innerHTML)) throw new Error('right column missing');
-if(!/切换项目/.test(getEl('view').innerHTML)) throw new Error('candidate list missing');
+if(!/今天在跑/.test(getEl('view').innerHTML)) throw new Error('candidate list missing');
+if(!/详情 \/ 笔记/.test(getEl('view').innerHTML)) throw new Error('mid tabs missing');
 const c1=A.db.projects.filter(function(x){return !x.archived;})[1];
 A.actions['today.switch']({id:c1.uid});
 if(A.db.current!==c1.uid) throw new Error('switch failed');
 console.log('flow: today switch OK');
+// 今日槽上限 5 / 候选上限 10
+A.db.daySlots=[];
+const all=A.db.projects.filter(function(x){return !x.archived;});
+all.slice(0,5).forEach(function(x){ A.actions['today.slot-add']({id:x.uid}); });
+if(A.db.daySlots.length!==5) throw new Error('slot add failed');
+const sixth=all[5];
+A.actions['today.slot-add']({id:sixth.uid});
+if(A.db.daySlots.length!==5) throw new Error('slot cap not enforced');
+A.actions['today.slot-remove']({id:all[0].uid});
+if(A.db.daySlots.length!==4) throw new Error('slot remove failed');
+console.log('flow: day slots cap OK');
+
+// 中间区切换 + 笔记
+A.actions['today.mid']({v:'detail'});
+if(!/今天的笔记/.test(getEl('view').innerHTML)) throw new Error('detail view missing');
+A.state.midMode='detail'; A.render();
+A.actions['today.mid']({v:'tree'});
+if(!/ladder/.test(getEl('view').innerHTML)) throw new Error('tree view missing');
+console.log('flow: mid view toggle OK');
+
 
 A.actions['today.preempt']({});
 if(!/先保存现场/.test(getEl('mbody').innerHTML)) throw new Error('preempt modal failed');
