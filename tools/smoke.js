@@ -250,6 +250,15 @@ A.help.open();
 if(!/怎么用/.test(getEl('mbody').innerHTML)) throw new Error('help doc failed');
 A.modal.close();
 console.log('flow: in-app help OK');
+// 右栏"记一件"存在；旧六连按钮已删
+loc.hash='#today'; A.state.midMode='tree'; A.render();
+let tv=getEl('view').innerHTML;
+if(tv.indexOf('记一件')<0) throw new Error('inbox block missing');
+['换项目','被更紧急的打断','导出今日卡','改这一层'].forEach(function(k){
+  if(tv.indexOf(k)>=0) throw new Error('removed action still rendered: '+k);
+});
+console.log('flow: actions cleaned OK');
+
 
 const exp=path.join(process.env.USERPROFILE||'C:/Users/龙猫','Downloads','lifeos-2026-11-08.json');
 if(fs.existsSync(exp)){
