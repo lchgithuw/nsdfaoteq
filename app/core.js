@@ -42,6 +42,62 @@ U.toast = function(msg){
   clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove('on'); },1600);
 };
 
+/* ---------- 今日槽 / 候选 / 当前：唯一入口 ---------- */
+App.slots = {
+  day: function(){ return App.db.daySlots||[]; },
+  cands: function(){ return App.db.cands||[]; },
+  has: function(id){ return App.slots.day().indexOf(id)>=0; },
+  isCand: function(id){ return App.slots.cands().indexOf(id)>=0; },
+  stateOf: function(p){
+    if(!p) return 'none';
+    if(App.db.current===p.uid&&App.slots.has(p.uid)) return 'current';
+    if(App.slots.has(p.uid)) return 'day';
+    if(App.slots.isCand(p.uid)) return 'cand';
+    return 'none';
+  },
+  addDay: function(id){
+    var db=App.db;
+    if(!P.byId(id)) return {ok:false,msg:'项目不存在'};
+    if(App.slots.has(id)) return {ok:true,msg:'已在今天'};
+    if(db.daySlots.length>=App.LIMITS.day) return {ok:false,msg:'今天最多 '+App.LIMITS.day+' 个项目，先移出一个'};
+    db.daySlots.push(id);
+    db.cands=db.cands.filter(function(x){ return x!==id; });
+    App.saveNow(); return {ok:true,msg:'已加入今天'};
+  },
+  removeDay: function(id){
+    var db=App.db;
+    db.daySlots=db.daySlots.filter(function(x){ return x!==id; });
+    if(db.current===id) db.current=null;
+    App.saveNow(); return {ok:true,msg:'已移出今天'};
+  },
+  addCand: function(id){
+    var db=App.db;
+    if(!P.byId(id)) return {ok:false,msg:'项目不存在'};
+    if(App.slots.isCand(id)) return {ok:true,msg:'已是候选'};
+    if(App.slots.has(id)) return {ok:false,msg:'已在今天，不需要加候选'};
+    if(db.cands.length>=App.LIMITS.cand) return {ok:false,msg:'候选已满 '+App.LIMITS.cand+' 个，先移出一个'};
+    db.cands.push(id);
+    App.saveNow(); return {ok:true,msg:'已加入候选'};
+  },
+  removeCand: function(id){
+    App.db.cands=(App.db.cands||[]).filter(function(x){ return x!==id; });
+    App.saveNow(); return {ok:true,msg:'已移出候选'};
+  },
+  setCurrent: function(id){
+    var db=App.db;
+    if(!P.byId(id)) return {ok:false,msg:'项目不存在'};
+    var r=App.slots.addDay(id);
+    if(!r.ok) return r;
+    if(db.current&&db.current!==id&&db.daySlots.indexOf(db.current)>=0){
+      var cur=P.byId(db.current);
+      if(cur){ cur.paused=true; cur.pausedAt=Date.now(); }
+    }
+    db.current=id;
+    var p=P.byId(id); if(p){ p.paused=false; }
+    App.saveNow(); return {ok:true,msg:'已设为当前'};
+  }
+};
+
 /* ---------- 项目查询 ---------- */
 var P = App.proj = {};
 P.byId = function(id){ return (App.db.projects||[]).filter(function(p){ return p.uid===id; })[0]||null; };
@@ -105,15 +161,22 @@ App.migrate = function(d){
   });
   d.active=d.active||[];
   d.daySlots=Array.isArray(d.daySlots)?d.daySlots:[];
+  d.cands=Array.isArray(d.cands)?d.cands:[];
+  // 旧 active 字段保留但不参与逻辑（今日/候选分别用 daySlots / cands）
+  d.active=d.active||[];
   d.dayDate=d.dayDate||U.todayKey();
   // 跨天：清空今日槽（项目本身不变）
   if(d.dayDate!==U.todayKey()){ d.dayDate=U.todayKey(); d.daySlots=[]; }
   // 旧 active 迁移：最多取 5 个进今日槽
   if(!d.daySlots.length&&(d.active||[]).length){ d.daySlots=d.active.slice(0,App.LIMITS.day); }
   d.daySlots=d.daySlots.filter(function(id){ return d.projects.some(function(p){ return p.uid===id&&!p.archived; }); }).slice(0,App.LIMITS.day);
-  if(d.daySlots.indexOf(d.current)<0&&d.current&&d.projects.some(function(p){ return p.uid===d.current&&!p.archived; })){
-    if(d.daySlots.length<App.LIMITS.day) d.daySlots.push(d.current);
-  }
+  d.cands=d.cands.filter(function(id){ return d.projects.some(function(p){ return p.uid===id&&!p.archived; })&&d.daySlots.indexOf(id)<0; }).slice(0,App.LIMITS.cand);
+  if(d.current&&d.projects.some(function(p){ return p.uid===d.current&&!p.archived; })){
+    if(d.daySlots.indexOf(d.current)<0){
+      if(d.daySlots.length<App.LIMITS.day) d.daySlots.push(d.current);
+      else d.current=null;
+    }
+  }else if(d.current){ d.current=null; }
   d.paused=d.paused||[];
   d.mindsets=d.mindsets||[]; d.models=d.models||[]; d.methods=d.methods||[];
   d.inbox=d.inbox||[];

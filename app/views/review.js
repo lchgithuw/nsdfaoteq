@@ -153,7 +153,7 @@ App.action('rev.log-del', function(d){
 App.action('rev.archive', function(d){
   var p=P.byId(d.id); if(!p) return;
   p.archived=true;
-  App.db.active=App.db.active.filter(function(x){ return x!==d.id; });
+  App.slots.removeDay(d.id); App.slots.removeCand(d.id);
   if(App.db.current===d.id) App.db.current=null;
   App.saveNow(); App.render(); U.toast('已归档');
 });

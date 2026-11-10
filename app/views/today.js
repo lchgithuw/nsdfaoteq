@@ -1,3 +1,8 @@
+App.action('today.switch', function(d){
+  var r=App.slots.setCurrent(d.id);
+  if(!r.ok){ U.toast(r.msg); return; }
+  App.render();
+});
 (function(){
 'use strict';
 var App = window.App;
@@ -345,17 +350,14 @@ function slotRow(x,cur){
   return '<div class="candrow'+(isCur?' cur':'')+(x.paused?' paused':'')+'">'
     +'<span class="candname" data-act="today.switch" data-id="'+x.uid+'">'+U.esc(x.name)+'</span>'
     +'<span class="candnext">'+U.esc(P.next(x)||'未设置下一步')+'</span>'
-    +(isCur?'<span class="tag">当前</span>':'')
-    +'<span class="candops">'
-    +(x.paused?'<button data-act="today.resume" data-id="'+x.uid+'">恢复</button>':'')
-    +'<button data-act="today.slot-remove" data-id="'+x.uid+'">移出</button></span></div>';
+    +(isCur?'<span class="tag">当前</span>':'')+'</div>';
 }
 function candList(cur){
   var db=App.db;
-  var slots=(db.daySlots||[]).map(P.byId).filter(Boolean);
-  var cands=(db.active||[]).map(P.byId).filter(function(x){ return x&&!x.archived&&db.daySlots.indexOf(x.uid)<0; });
+  var slots=App.slots.day().map(P.byId).filter(Boolean);
+  var cands=App.slots.cands().map(P.byId).filter(Boolean);
   var others=db.projects.filter(function(x){
-    return !x.archived&&db.active.indexOf(x.uid)<0;
+    return !x.archived&&!App.slots.has(x.uid)&&!App.slots.isCand(x.uid);
   });
   var h='<aside class="cands">';
   h+='<div class="candhead">今天在跑<span class="muted">'+slots.length+'/'+App.LIMITS.day+'</span></div>';
@@ -416,6 +418,21 @@ function advanceLeaf(p){
   if(up){ up.node.cur=up.idx; return true; }
   return false;
 }
+App.action('today.slot-add', function(d){
+  var r=App.slots.addDay(d.id);
+  U.toast(r.msg);
+  App.render();
+});
+App.action('today.cand-add', function(d){
+  var r=App.slots.addCand(d.id);
+  U.toast(r.msg);
+  App.render();
+});
+App.action('today.slot-remove', function(d){
+  var r=App.slots.removeDay(d.id);
+  U.toast(r.msg);
+  App.render();
+});
 App.action('today.mid', function(d){
   App.state.midMode=d.v; App.render();
 });
@@ -425,30 +442,6 @@ App.action('today.note-save', function(d){
   App.db.notes[U.todayKey()+':'+(d.id||el.getAttribute('data-uid'))]=el.value;
   App.saveNow(); U.toast('笔记已保存');
 });
-App.action('today.cand-add', function(d){
-  var db=App.db;
-  if(!P.byId(d.id)) return;
-  var h=(db.active||[]);
-  if(h.indexOf(d.id)>=0){ U.toast('已经是候选'); return; }
-  var cands=h.map(P.byId).filter(function(x){ return x&&!x.archived&&db.daySlots.indexOf(x.uid)<0; });
-  if(cands.length>=App.LIMITS.cand){ U.toast('候选已满 '+App.LIMITS.cand+' 个，先移出一个'); return; }
-  h.push(d.id); App.saveNow(); App.render(); U.toast('已加入候选');
-});
-App.action('today.slot-add', function(d){
-  var db=App.db;
-  if(!P.byId(d.id)) return;
-  if(isInSlots(d.id)){ U.toast('已在今天'); return; }
-  if(db.daySlots.length>=App.LIMITS.day){ U.toast('今天最多 '+App.LIMITS.day+' 个项目，先移出一个'); return; }
-  db.daySlots.push(d.id);
-  if(db.active.indexOf(d.id)<0) db.active.push(d.id);
-  App.saveNow(); App.render(); U.toast('已加入今天');
-});
-App.action('today.slot-remove', function(d){
-  var db=App.db;
-  db.daySlots=db.daySlots.filter(function(x){ return x!==d.id; });
-  if(db.current===d.id) db.current=null;
-  App.saveNow(); App.render(); U.toast('已移出今天');
-});
 App.action('today.switch', function(d){
   if(!P.byId(d.id)) return;
   var cur=P.current();
@@ -456,8 +449,7 @@ App.action('today.switch', function(d){
   App.db.current=d.id;
   var p=P.byId(d.id); if(p) p.paused=false;
   App.db.paused=App.db.paused.filter(function(x){ return x!==d.id; });
-  if(App.db.active.indexOf(d.id)<0) App.db.active.push(d.id);
-  if(App.db.daySlots.indexOf(d.id)<0){
+    if(App.db.daySlots.indexOf(d.id)<0){
     if(App.db.daySlots.length>=App.LIMITS.day){ U.toast('今天最多 '+App.LIMITS.day+' 个项目'); }
     else App.db.daySlots.push(d.id);
   }
@@ -512,8 +504,7 @@ App.action('today.preempt-to', function(d){
   db.current=p.uid;
   p.paused=false;
   db.paused=db.paused.filter(function(x){ return x!==p.uid; });
-  if(db.active.indexOf(p.uid)<0) db.active.push(p.uid);
-  App.saveNow(); App.modal.close(); App.render(); U.toast('已切到「'+p.name+'」');
+    App.saveNow(); App.modal.close(); App.render(); U.toast('已切到「'+p.name+'」');
 });
 App.action('today.resume', function(d){
   var db=App.db, cur=P.current();
@@ -525,13 +516,12 @@ App.action('today.resume', function(d){
   db.current=p.uid;
   p.paused=false;
   db.paused=db.paused.filter(function(x){ return x!==p.uid; });
-  if(db.active.indexOf(p.uid)<0) db.active.push(p.uid);
-  App.saveNow(); App.modal.close(); App.render(); U.toast('回到「'+p.name+'」');
+    App.saveNow(); App.modal.close(); App.render(); U.toast('回到「'+p.name+'」');
 });
 App.action('today.jump', function(){
   var db=App.db;
   var plan=(db.plans.day||[]).filter(function(x){ return !x.done; });
-  var cand=db.projects.filter(function(p){ return !p.archived&&db.active.indexOf(p.uid)<0; }).slice(0,5);
+  var cand=db.projects.filter(function(p){ return !p.archived&&!App.slots.has(p.uid)&&!App.slots.isCand(p.uid); }).slice(0,5);
   var inbox=db.inbox.filter(function(x){ return !x.done; }).slice(0,5);
   var h='<div class="jumpbox"><div class="jh">今天 3 件</div>';
   h+=plan.length?plan.map(function(x,i){ return '<button data-act="today.jump-plan" data-i="'+i+'">'+U.esc(x.t)+'</button>'; }).join(''):'<span class="muted">空</span>';
@@ -598,8 +588,7 @@ App.action('today.inbox-to-project', function(d){
   if(!it) return;
   var p={uid:U.uid('p'),name:it.t.slice(0,20),cat:'收件箱',why:it.t,entry:'',next:it.t,done:'',acts:[],minds:[],models:[],archived:false,stages:[],tree:null,stage:0};
   App.db.projects.push(p);
-  App.db.active.push(p.uid);
-  App.db.current=p.uid;
+    App.db.current=p.uid;
   it.done=true;
   App.saveNow(); App.render(); U.toast('已转成项目');
 });

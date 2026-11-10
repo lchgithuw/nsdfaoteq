@@ -186,12 +186,12 @@ console.log('flow: today switch OK');
 // 今日槽上限 5 / 候选上限 10
 A.db.daySlots=[];
 const all=A.db.projects.filter(function(x){return !x.archived;});
-all.slice(0,5).forEach(function(x){ A.actions['today.slot-add']({id:x.uid}); });
+all.slice(0,5).forEach(function(x){ A.slots.addDay(x.uid); });
 if(A.db.daySlots.length!==5) throw new Error('slot add failed');
 const sixth=all[5];
-A.actions['today.slot-add']({id:sixth.uid});
+A.slots.addDay(sixth.uid);
 if(A.db.daySlots.length!==5) throw new Error('slot cap not enforced');
-A.actions['today.slot-remove']({id:all[0].uid});
+A.slots.removeDay(all[0].uid);
 if(A.db.daySlots.length!==4) throw new Error('slot remove failed');
 console.log('flow: day slots cap OK');
 // 项目页：加入今日 / 候选，超限拒绝
@@ -199,13 +199,17 @@ loc.hash='#projects'; A.render();
 let pv=getEl('view').innerHTML;
 if(!/今日 /.test(pv)||!/候选 /.test(pv)) throw new Error('slot stat missing');
 const someP=A.db.projects.filter(function(x){return !x.archived;})[7];
-A.db.daySlots=[]; A.db.active=[];
+A.db.daySlots=[]; A.db.cands=[];
 A.actions['proj.slot-add']({id:someP.uid});
 if(A.db.daySlots.indexOf(someP.uid)<0) throw new Error('proj slot add failed');
 A.actions['proj.cand-add']({id:someP.uid});
-if(A.db.active.indexOf(someP.uid)<0) throw new Error('proj cand add failed');
+if(A.db.cands.indexOf(someP.uid)>=0) throw new Error('mutual exclusion broken (cand added while in day)');
 A.actions['proj.slot-del']({id:someP.uid});
 if(A.db.daySlots.indexOf(someP.uid)>=0) throw new Error('proj slot del failed');
+A.actions['proj.cand-add']({id:someP.uid});
+if(A.db.cands.indexOf(someP.uid)<0) throw new Error('proj cand add failed');
+A.actions['proj.cand-del']({id:someP.uid});
+if(A.db.cands.indexOf(someP.uid)>=0) throw new Error('proj cand del failed');
 console.log('flow: project slot/cand OK');
 
 

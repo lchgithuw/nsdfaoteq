@@ -39,26 +39,29 @@ function methodsHTML(){
 }
 function row(p){
   var pr=P.progress(p);
-  return '<div class="prow'+(App.db.current===p.uid?' cur':'')+'">'
+  var st=App.slots.stateOf(p);
+  var btns='<button data-act="proj.start" data-id="'+p.uid+'">开始</button>'
+    +'<button data-act="proj.detail" data-id="'+p.uid+'">详情</button>';
+  if(App.state.projTab==='all'&&!App.state.projQ){
+    btns+='<button data-act="proj.up" data-id="'+p.uid+'">↑</button><button data-act="proj.down" data-id="'+p.uid+'">↓</button>'
+      +'<button data-act="proj.del" data-id="'+p.uid+'">删</button>';
+  }
+  if(st!=='current') btns+='<button data-act="proj.setcur" data-id="'+p.uid+'">设为当前</button>';
+  if(st==='current') btns+='<span class="tag">当前</span>';
+  if(st==='day') btns+='<span class="tag">今日</span><button data-act="proj.slot-del" data-id="'+p.uid+'">移出</button>';
+  if(st==='cand') btns+='<span class="tag">候选</span><button data-act="proj.slot-add" data-id="'+p.uid+'">加入今日</button>';
+  if(st==='none') btns+='<button data-act="proj.slot-add" data-id="'+p.uid+'">加入今日</button><button data-act="proj.cand-add" data-id="'+p.uid+'">加入候选</button>';
+  if(st==='cand') btns+='<button data-act="proj.cand-del" data-id="'+p.uid+'">移出候选</button>';
+  if(st==='day') btns+='';
+  if(p.archived) btns+='<button data-act="proj.unarchive" data-id="'+p.uid+'">恢复</button>';
+  else btns+='<button data-act="proj.archive" data-id="'+p.uid+'">归档</button>';
+  return '<div class="prow'+(st==='current'?' cur':'')+'">'
     +'<div class="pmain">'
     +'<div class="pname">'+U.esc(p.name)+' <span class="tag">'+U.esc(p.cat||'未分类')+'</span></div>'
     +'<div class="pnext">'+U.esc(P.next(p)||'未设置下一步')+'</div>'
     +'<div class="meta">'+pr.done+'/'+pr.total+' 步 · 心态 '+(p.minds||[]).length+' · 思维 '+(p.models||[]).length+(p.entry?' · 入口：'+U.esc(p.entry):'')+'</div>'
     +'</div>'
-    +'<div class="pbtns">'
-    +'<button data-act="proj.start" data-id="'+p.uid+'">开始</button>'
-    +'<button data-act="proj.detail" data-id="'+p.uid+'">详情</button>'
-    +(App.state.projTab==='all'&&!App.state.projQ?'<button data-act="proj.up" data-id="'+p.uid+'">↑</button><button data-act="proj.down" data-id="'+p.uid+'">↓</button>':'')
-    +(App.state.projTab==='all'&&!App.state.projQ?'<button data-act="proj.del" data-id="'+p.uid+'">删</button>':'')
-    +(App.db.current===p.uid?'<span class="tag">当前</span>':'<button data-act="proj.setcur" data-id="'+p.uid+'">设为当前</button>')
-    +((App.db.daySlots||[]).indexOf(p.uid)>=0
-        ? '<span class="tag">今日</span><button data-act="proj.slot-del" data-id="'+p.uid+'">移出</button>'
-        : '<button data-act="proj.slot-add" data-id="'+p.uid+'">今日</button>')
-    +((App.db.active||[]).indexOf(p.uid)>=0
-        ? ((App.db.daySlots||[]).indexOf(p.uid)>=0?'':'<span class="tag">候选</span><button data-act="proj.cand-del" data-id="'+p.uid+'">移出候选</button>')
-        : '<button data-act="proj.cand-add" data-id="'+p.uid+'">候选</button>')
-    +(p.archived?'<button data-act="proj.unarchive" data-id="'+p.uid+'">恢复</button>':'<button data-act="proj.archive" data-id="'+p.uid+'">归档</button>')
-    +'</div></div>';
+    +'<div class="pbtns">'+btns+'</div></div>';
 }
 function list(){
   var db=App.db, tab=App.state.projTab, arr;
@@ -68,14 +71,15 @@ function list(){
       if(!q) return true;
       return ((p.name||'')+' '+(p.cat||'')+' '+(p.next||'')+' '+(p.why||'')).toLowerCase().indexOf(q)>=0;
     }).slice(0,120);
+  }else if(tab==='day'){
+    arr=App.slots.day().map(P.byId).filter(Boolean);
   }else if(tab==='cand'){
-    arr=db.projects.filter(function(p){ return !p.archived&&p.uid!==db.current; }).slice(0,6);
+    arr=App.slots.cands().map(P.byId).filter(Boolean);
   }else{
     var cur=P.current();
     arr=cur?[cur]:[];
-    if(!arr.length) arr=db.projects.filter(function(p){ return !p.archived; }).slice(0,4);
   }
-  return arr.length?arr.map(row).join(''):'<div class="muted">这里还没有项目</div>';
+  return arr.length?arr.map(row).join(''):'<div class="muted">这个页签是空的</div>';
 }
 V.render = function(){
   var tab=App.state.projTab;
@@ -154,53 +158,42 @@ function edit(id){
 }
 
 App.action('proj.slot-add', function(d){
-  var db=App.db;
-  if(!P.byId(d.id)) return;
-  if(db.daySlots.indexOf(d.id)>=0){ U.toast('已在今天'); return; }
-  if(db.daySlots.length>=App.LIMITS.day){ U.toast('今天最多 '+App.LIMITS.day+' 个项目，先移出一个'); return; }
-  db.daySlots.push(d.id);
-  if(db.active.indexOf(d.id)<0) db.active.push(d.id);
-  App.saveNow(); App.render(); U.toast('已加入今天');
+  var r=App.slots.addDay(d.id);
+  U.toast(r.msg);
+  App.render();
 });
 App.action('proj.slot-del', function(d){
-  var db=App.db;
-  db.daySlots=db.daySlots.filter(function(x){ return x!==d.id; });
-  if(db.current===d.id) db.current=null;
-  App.saveNow(); App.render(); U.toast('已移出今天');
+  var r=App.slots.removeDay(d.id);
+  U.toast(r.msg);
+  App.render();
 });
 App.action('proj.cand-add', function(d){
-  var db=App.db;
-  if(!P.byId(d.id)) return;
-  if(db.active.indexOf(d.id)>=0){ U.toast('已是候选'); return; }
-  var cands=db.active.filter(function(id){ return db.daySlots.indexOf(id)<0; });
-  if(cands.length>=App.LIMITS.cand){ U.toast('候选已满 '+App.LIMITS.cand+' 个，先移出一个'); return; }
-  db.active.push(d.id);
-  App.saveNow(); App.render(); U.toast('已加入候选');
+  var r=App.slots.addCand(d.id);
+  U.toast(r.msg);
+  App.render();
 });
 App.action('proj.cand-del', function(d){
-  var db=App.db;
-  db.active=db.active.filter(function(x){ return x!==d.id; });
-  App.saveNow(); App.render(); U.toast('已移出候选');
+  var r=App.slots.removeCand(d.id);
+  U.toast(r.msg);
+  App.render();
 });
 App.action('proj.tab', function(d){ App.state.projTab=d.v; App.render(); });
 App.action('proj.new', function(){ edit(); });
 App.action('proj.detail', function(d){ edit(d.id); });
 App.action('proj.setcur', function(d){
-  if(!P.byId(d.id)) return;
-  App.db.current=d.id;
-  if(App.db.active.indexOf(d.id)<0) App.db.active.push(d.id);
-  App.saveNow(); App.render(); U.toast('已设为当前');
+  var r=App.slots.setCurrent(d.id);
+  U.toast(r.msg||(r.ok?'ok':'失败'));
+  App.render();
 });
 App.action('proj.start', function(d){
   if(!P.byId(d.id)) return;
-  App.db.current=d.id;
-  if(App.db.active.indexOf(d.id)<0) App.db.active.push(d.id);
-  App.saveNow(); App.go('today');
+  App.slots.setCurrent(d.id);
+  App.go('today');
 });
 App.action('proj.archive', function(d){
   var p=P.byId(d.id); if(!p) return;
   p.archived=true;
-  App.db.active=App.db.active.filter(function(x){ return x!==d.id; });
+  App.slots.removeDay(d.id); App.slots.removeCand(d.id);
   if(App.db.current===d.id) App.db.current=null;
   App.saveNow(); App.render();
 });
