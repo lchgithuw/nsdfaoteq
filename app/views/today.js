@@ -314,7 +314,7 @@ function detailView(p){
   h+='<div class="dv-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span><span class="pc-edit" data-act="proj.detail" data-id="'+p.uid+'">编辑</span></div>';
 
   // 当前在哪
-  h+='<div class="dv-block"><i>当前在哪</i>';
+  h+='<div class="dv-block"><h4>当前在哪</h4>';
   if(stageTotal) h+='<p>流程：共 '+stageTotal+' 段，当前第 '+stageIdx+' 段</p>';
   if(leaf) h+='<p>当前这一步：<b>'+U.esc(leaf.t||'（空）')+'</b></p>';
   if(leaf&&leaf.d) h+='<p>这一步要什么：'+U.esc(leaf.d)+'</p>';
@@ -322,24 +322,24 @@ function detailView(p){
   h+='</div>';
 
   // 输入 / 输出
-  h+='<div class="dv-block"><i>输入（素材）</i>';
+  h+='<div class="dv-block"><h4>输入（素材）</h4>';
   if((p.assets||[]).length) h+='<ul>'+p.assets.map(function(x){ return '<li>'+U.esc(x.t)+(x.u?' <span class="muted">'+U.esc(x.u)+'</span>':'')+'</li>'; }).join('')+'</ul>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
-  h+='<div class="dv-block"><i>输出（产出）</i>';
+  h+='<div class="dv-block"><h4>输出（产出）</h4>';
   if((p.outputs||[]).length) h+='<ul>'+p.outputs.map(function(x){ return '<li>'+U.esc(x.t)+(x.u?' <span class="muted">'+U.esc(x.u)+'</span>':'')+'</li>'; }).join('')+'</ul>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
   // 步骤
-  h+='<div class="dv-block"><i>步骤</i>';
+  h+='<div class="dv-block"><h4>步骤</h4>';
   if(acts.length) h+='<p>'+actsDone+' / '+acts.length+' 完成</p><ul>'+acts.map(function(x){ return '<li>'+(x.done?'✓ ':'○ ')+U.esc(x.t)+'</li>'; }).join('')+'</ul>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
   // 场景卡
-  h+='<div class="dv-block"><i>这个项目的场景卡</i>';
+  h+='<div class="dv-block"><h4>这个项目的场景卡</h4>';
   if(cards.length) h+=cards.map(function(c){
     return '<div class="dv-card"><b>'+U.esc(c.if||'')+'</b><span>→ '+U.esc(c.then||'')+'</span></div>';
   }).join('');
@@ -347,18 +347,18 @@ function detailView(p){
   h+='</div>';
 
   // 心态 / 思维
-  h+='<div class="dv-block"><i>关联心态</i>';
+  h+='<div class="dv-block"><h4>关联心态</h4>';
   if(minds.length) h+=minds.map(function(m){ return '<div class="dv-card"><b>'+U.esc(m.name)+'</b><span>'+U.esc(m.one||'')+'</span></div>'; }).join('');
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
-  h+='<div class="dv-block"><i>关联思维</i>';
+  h+='<div class="dv-block"><h4>关联思维</h4>';
   if(models.length) h+=models.map(function(m){ return '<div class="dv-card"><b>'+U.esc(m.name)+'</b><span>'+U.esc(m.one||'')+'</span></div>'; }).join('');
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
   // 笔记
-  h+='<div class="dv-block"><i>今天的笔记</i>'
+  h+='<div class="dv-block"><h4>今天的笔记</h4>'
     +'<textarea id="dvNote" rows="10" data-uid="'+p.uid+'" placeholder="随便写：想法、卡住的地方、要记的事……">'+U.esc(note)+'</textarea>'
     +'<div class="cap"><button data-act="today.note-save" data-id="'+p.uid+'">保存笔记</button><span class="muted">只存今天的</span></div></div>';
   h+='</section>';
