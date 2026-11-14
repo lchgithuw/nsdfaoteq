@@ -695,3 +695,16 @@ textarea{resize:vertical}
 .cleardate:hover{color:var(--accent);border-color:var(--accent)}
 input[type=date]{color-scheme:dark}
 input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.75);cursor:pointer}
+
+
+/* 可勾选步骤 */
+.dv-progress{color:var(--text);font-weight:600}
+.steplist{list-style:none;margin:6px 0;padding:0}
+.stepli{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px solid #151c24;font-size:14px;color:var(--text)}
+.stepli:last-child{border-bottom:0}
+.stepbox{flex:none;width:18px;height:18px;border:1.5px solid #3a4a5e;border-radius:4px;margin-top:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:#0f1a12;user-select:none}
+.stepbox:hover{border-color:var(--accent)}
+.stepli.done .stepbox{background:#3ddc84;border-color:#3ddc84}
+.stepli.done .steptext{color:var(--muted);text-decoration:line-through}
+.steptext{flex:1;line-height:1.7}
+.addstep{font-size:12px;color:var(--accent)}

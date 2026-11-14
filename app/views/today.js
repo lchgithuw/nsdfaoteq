@@ -291,10 +291,18 @@ function detailView(p){
   h+='<p>'+(p.treeCurName?'<span class="curdot">●</span> <b>'+U.esc(p.treeCurName)+'</b>':'<em>未标记</em>')+'</p>';
   h+='</div>';
 
-  // 4 步骤
+  // 4 步骤（可勾选）
   h+='<div class="dv-block"><h4>步骤</h4>';
-  if(acts.length) h+='<p>'+actsDone+' / '+acts.length+' 完成</p><ul>'+acts.map(function(x){ return '<li>'+(x.done?'✓ ':'○ ')+U.esc(x.t)+'</li>'; }).join('')+'</ul>';
-  else h+='<p><em>无</em></p>';
+  if(acts.length){
+    h+='<p class="dv-progress">'+actsDone+' / '+acts.length+' 完成</p>';
+    h+='<ul class="steplist">'+acts.map(function(x,i){
+      return '<li class="stepli'+(x.done?' done':'')+'">'
+        +'<span class="stepbox" data-act="today.act-toggle" data-id="'+p.uid+'" data-i="'+i+'">'+(x.done?'✓':'')+'</span>'
+        +'<span class="steptext">'+U.esc(x.t)+'</span>'
+        +'</li>';
+    }).join('')+'</ul>';
+    h+='<div class="cap"><button class="addstep" data-act="today.act-add" data-id="'+p.uid+'">+ 加一步</button></div>';
+  }else h+='<p><em>无</em></p>';
   h+='</div>';
 
   // 5 流程（可编辑思维导图）
@@ -554,6 +562,21 @@ App.action('today.mm-locate', function(d){
   if(App.mm) App.mm.focusOn(p.treeCur);
 });
 App.action('today.mm-fit', function(){ if(App.mm) App.mm.fit(); });
+App.action('today.act-toggle', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  var a=(p.acts||[])[+d.i]; if(!a) return;
+  a.done=!a.done;
+  if(a.done){ var k=U.todayKey(); App.db.wins[k]=App.db.wins[k]||[]; App.db.wins[k].push({t:'完成：'+a.t,at:Date.now()}); }
+  App.saveNow(); App.render();
+});
+App.action('today.act-add', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  App.form.open('加一步',[{k:'t',label:'步骤内容'}],{t:''},function(o){
+    var v=(o.t||'').trim(); if(!v) return;
+    p.acts=p.acts||[]; p.acts.push({t:v,done:false});
+    App.saveNow(); App.render(); U.toast('已添加');
+  });
+});
 App.action('today.mm-mark', function(d){
   var p=P.byId(d.id); if(!p) return;
   var uid=App.state.mmSel;

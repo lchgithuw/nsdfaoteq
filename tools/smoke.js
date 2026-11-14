@@ -305,6 +305,17 @@ A.modal.close();
 A.render();
 if(getEl('view').innerHTML.indexOf('2026-11-01')<0) throw new Error('date not shown on card');
 console.log('flow: project date range OK');
+// 步骤勾选
+const sp=A.proj.current();
+sp.acts=[{t:'步骤A',done:false},{t:'步骤B',done:false}];
+A.render();
+if(getEl('view').innerHTML.indexOf('stepbox')<0) throw new Error('step checkbox missing');
+A.actions['today.act-toggle']({id:sp.uid,i:'0'});
+if(!A.proj.byId(sp.uid).acts[0].done) throw new Error('step toggle failed');
+A.actions['today.act-toggle']({id:sp.uid,i:'1'});
+if(A.proj.byId(sp.uid).acts.filter(function(a){return a.done;}).length!==2) throw new Error('second toggle failed');
+console.log('flow: steps toggle OK');
+
 
 
 
