@@ -250,11 +250,14 @@ function projCard(p){
   var minds=(p.minds||[]).map(function(id){ return (db.mindsets||[]).filter(function(x){ return x.uid===id; })[0]; }).filter(Boolean);
   var models=(p.models||[]).map(function(id){ return (db.models||[]).filter(function(x){ return x.uid===id; })[0]; }).filter(Boolean);
   var h='<section class="projcard">';
+  var dr=(p.dateStart||p.dateEnd)
+    ? U.esc(p.dateStart||'—')+' 至 '+U.esc(p.dateEnd||'—')
+    : '<em>未设</em>';
   h+='<div class="pc-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span>'
+    +'<span class="pc-date">'+dr+'</span>'
     +'<span class="pc-edit" data-act="proj.detail" data-id="'+p.uid+'">编辑</span></div>';
   h+='<div class="pc-grid">';
   h+='<div class="pc-cell wide"><i>为什么</i><span>'+(p.why?U.esc(p.why):'<em>未写</em>')+'</span></div>';
-  h+='<div class="pc-cell"><i>年龄段</i><span>'+U.esc(tags)+'</span></div>';
   h+='<div class="pc-cell"><i>入口</i><span>'+(p.entry?U.esc(p.entry):'<em>未写</em>')+'</span></div>';
   h+='<div class="pc-cell wide"><i>进度</i><span>'+pr.done+'/'+pr.total+' 步 · 完成标准：'+(p.done?U.esc(p.done):'<em>未写</em>')+'</span></div>';
   h+='</div>';

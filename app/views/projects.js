@@ -59,6 +59,7 @@ function row(p){
     +'<div class="pmain">'
     +'<div class="pname">'+U.esc(p.name)+' <span class="tag">'+U.esc(p.cat||'未分类')+'</span></div>'
     +'<div class="pnext">'+U.esc(P.next(p)||'未设置下一步')+'</div>'
+    +'<div class="pdate">'+((p.dateStart||p.dateEnd)?U.esc(p.dateStart||'—')+' 至 '+U.esc(p.dateEnd||'—'):'<span class="muted">未设时间</span>')+'</div>'
     +'<div class="meta">'+pr.done+'/'+pr.total+' 步 · 心态 '+(p.minds||[]).length+' · 思维 '+(p.models||[]).length+(p.entry?' · 入口：'+U.esc(p.entry):'')+'</div>'
     +'</div>'
     +'<div class="pbtns">'+btns+'</div></div>';
@@ -111,6 +112,8 @@ function edit(id){
   App.form.open(id?'编辑项目':'新项目',[
     {k:'name',label:'名称'},
     {k:'cat',label:'分类'},
+    {k:'dateStart',label:'开始日期',type:'date'},
+    {k:'dateEnd',label:'结束日期',type:'date'},
     {k:'why',label:'为什么做（一句话）',type:'area',rows:2},
     {k:'entry',label:'入口动作（≤2 分钟）'},
     {k:'done',label:'完成标准'},
@@ -122,7 +125,7 @@ function edit(id){
     {k:'minds',label:'关联心态（可多选）',type:'checks',opts:App.db.mindsets.map(function(m){ return {v:m.uid,label:m.name}; })},
     {k:'models',label:'关联思维（可多选）',type:'checks',opts:App.db.models.map(function(m){ return {v:m.uid,label:m.name}; })}
   ],{
-    name:vals.name,cat:vals.cat,why:vals.why,entry:vals.entry,done:vals.done,
+    name:vals.name,cat:vals.cat,dateStart:vals.dateStart||'',dateEnd:vals.dateEnd||'',why:vals.why,entry:vals.entry,done:vals.done,
     acts:(vals.acts||[]).map(function(a){ return a.t; }).join('\n'),
     tree:vals.tree||(vals.tree0||{t:'',d:'',cur:0,items:[]}),
     minds:vals.minds||[], models:vals.models||[], cards:vals.cards||[],
@@ -135,6 +138,8 @@ function edit(id){
       App.db.projects.push(p2);
     }
     p2.name=o.name.trim()||'未命名项目';
+    p2.dateStart=(o.dateStart||'').trim();
+    p2.dateEnd=(o.dateEnd||'').trim();
     p2.cat=o.cat.trim();
     p2.why=o.why.trim();
     p2.entry=o.entry.trim();

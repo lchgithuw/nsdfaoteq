@@ -184,7 +184,9 @@ App.migrate = function(d){
     p.outputs=Array.isArray(p.outputs)?p.outputs:[];
     p.tags=Array.isArray(p.tags)?p.tags:[];
     p.goals=Array.isArray(p.goals)?p.goals:[];
-    p.learned=p.learned||''; p.stages=p.stages||[]; p.stage=p.stage||0;
+    p.learned=p.learned||'';
+    p.dateStart=p.dateStart||'';
+    p.dateEnd=p.dateEnd||''; p.stages=p.stages||[]; p.stage=p.stage||0;
   if(!p.tree){
     p.tree={t:p.name||'项目',d:p.why||'',cur:0,items:(p.stages||[]).map(function(st){
       return {t:st.t||'',d:st.d||'',cur:0,items:[]};
@@ -411,6 +413,7 @@ App.form = {
           +arr.map(function(st,i){ return stageRowHTML(st,i); }).join('')
           +'</div><button type="button" class="addstage" data-stage-act="add" data-k="'+f.k+'">+ 加一段</button></div>';
       }
+      if(f.type==='date') return '<label class="field"><span>'+U.esc(f.label)+'</span><input type="date" id="f_'+f.k+'" value="'+U.esc(v)+'"></label>';
       if(f.type==='select') return '<label class="field"><span>'+U.esc(f.label)+'</span><select id="f_'+f.k+'">'+f.opts.map(function(o){
         return '<option value="'+U.esc(o.v)+'"'+(o.v===v?' selected':'')+'>'+U.esc(o.label)+'</option>';
       }).join('')+'</select></label>';
