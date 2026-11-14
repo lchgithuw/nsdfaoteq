@@ -302,8 +302,6 @@ function detailView(p){
   // 3 当前
   h+='<div class="dv-block"><h4>当前</h4>';
   h+='<p>'+(p.treeCurName?'<span class="curdot">●</span> <b>'+U.esc(p.treeCurName)+'</b>':'<em>未标记</em>')+'</p>';
-  h+='<button class="ghostbtn" data-act="today.mm-mark" data-id="'+p.uid+'">标记当前（选中节点）</button>';
-  if(p.treeCurName) h+=' <button class="ghostbtn" data-act="today.mm-locate" data-id="'+p.uid+'">定位到当前</button>';
   h+='</div>';
 
   // 4 步骤
