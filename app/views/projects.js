@@ -115,7 +115,7 @@ function edit(id){
     {k:'entry',label:'入口动作（≤2 分钟）'},
     {k:'done',label:'完成标准'},
     {k:'acts',label:'步骤（一行一个）',type:'area',rows:4},
-    {k:'tree',label:'层级（可嵌套：阶段 → 要点）',type:'tree'},
+    {k:'tree',label:'流程（思维导图）',type:'mmtree'},
     {k:'assets',label:'素材（收集的输入，一行一个：标题 | 链接）',type:'area',rows:3},
     {k:'outputs',label:'产出（要交的东西，一行一个：名称 | 完成标准）',type:'area',rows:3},
     {k:'cards',label:'这个项目用哪几张场景卡（可多选）',type:'checks',opts:App.db.methods.filter(function(x){return x.kind==='scene';}).map(function(x){ return {v:x.uid,label:(x.if||'').slice(0,26)}; })},

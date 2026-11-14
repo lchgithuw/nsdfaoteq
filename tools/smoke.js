@@ -138,7 +138,7 @@ db.runtime.mode='project';
 A.render();
 let html2=getEl('view').innerHTML;
 
-if(!/flowpanel|mm-host|还没有流程/.test(html2)) throw new Error('flow panel missing');
+if(html2.indexOf('mmHost')<0) throw new Error('flow panel missing');
 const c2=A.proj.current();
 if(c2.tree&&c2.tree.items&&!c2.tree.items.length){ c2.tree.items=[{t:'临时层',d:'',cur:0,items:[]}]; A.render(); html2=getEl('view').innerHTML; }
 // 操作按钮已改为手动标记（见 flow panel 测试）
@@ -184,7 +184,7 @@ pp.stage=0;
 db.runtime.mode='project';
 A.render();
 let h3=getEl('view').innerHTML;
-if(!/flowpanel|mm-host|还没有流程/.test(h3)) throw new Error('flow panel missing');
+if(h3.indexOf('mmHost')<0) throw new Error('flow panel missing');
 if(!/点 2：投 80 份没回/.test(h3)) throw new Error('tree focus missing');
 
 
@@ -198,11 +198,10 @@ console.log('flow: tree focus/advance OK');
 loc.hash='#projects'; A.render();
 A.actions['proj.detail']({id:A.db.current});
 let eh=getEl('mbody').innerHTML;
-if(!/tlevel/.test(eh)) throw new Error('tree editor level label missing');
-if((eh.match(/tnode d/g)||[]).length<2) throw new Error('tree editor depth class missing');
-if(!/addchild/.test(eh)) throw new Error('add child button missing');
-if(!/加一层（阶段）/.test(eh)) throw new Error('root add stage missing');
-if(!/level">阶段/.test(eh)) throw new Error('stage level label wrong');
+if(!/打开导图编辑/.test(eh)) throw new Error('mindmap editor entry missing');
+
+
+
 // 深层嵌套由浏览器验证（jsdom 无布局，closest 行为不同）
 
 A.modal.close();
@@ -264,7 +263,7 @@ mp.tree={t:'根',d:'主',cur:0,items:[{uid:'n1',t:'第1周',d:'',cur:0,items:[]}
 mp.treeCur='n2'; mp.treeCurName='第2周';
 A.render();
 let fv=getEl('view').innerHTML;
-if(fv.indexOf('flowpanel')<0) throw new Error('flow panel missing');
+if(fv.indexOf('dv-flow')<0) throw new Error('flow panel missing');
 if(fv.indexOf('当前执行')<0) throw new Error('current marker missing');
 if(fv.indexOf('定位到当前')<0) throw new Error('locate button missing');
 console.log('flow: flow panel + marker OK');

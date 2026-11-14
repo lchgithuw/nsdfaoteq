@@ -311,11 +311,18 @@ function detailView(p){
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
-  // 5 流程（占位，实际面板在下面 flowPanel）
-  h+='<div class="dv-block"><h4>流程</h4>';
-  if(stageTotal) h+='<p>共 '+stageTotal+' 段 · 见下方导图面板</p>';
-  else h+='<p><em>还没有流程。点下方「编辑」加第一层。</em></p>';
-  h+='</div>';
+  // 5 流程（可编辑思维导图）
+  h+='<div class="dv-block dv-flow"><h4>流程</h4>'
+    +'<div class="mm-tools">'
+    +'<button data-act="today.mm-edit" data-id="'+p.uid+'">编辑导图</button>'
+    +'<button data-act="today.mm-locate" data-id="'+p.uid+'">定位到当前</button>'
+    +'<button data-act="today.mm-fit" data-id="'+p.uid+'">适应窗口</button>'
+    +'<button data-act="today.mm-export" data-id="'+p.uid+'">导出 JSON</button>'
+    +'</div>'
+    +'<div id="mmHost" class="mm-host"></div>'
+    +(p.treeCurName?'<div class="fp-cur">当前执行：<b>'+U.esc(p.treeCurName)+'</b> <button data-act="today.mm-mark" data-id="'+p.uid+'">重新标记</button></div>'
+      :'<div class="fp-cur muted">还没标记当前节点：在导图里点一个节点，再点「重新标记」。</div>')
+    +'</div>';
 
   // 6 场景卡
   h+='<div class="dv-block"><h4>场景卡</h4>';
@@ -393,7 +400,6 @@ V.render = function(){
     +'<main class="tgl-mid">'
     +projCard(p)
     +detailView(p)
-    +flowPanel(p)
     +'</main>'
     +'<aside class="tgl-right">'+todaySide()+'</aside>'
     +'</div>';
@@ -448,8 +454,14 @@ App.action('today.slot-remove', function(d){
   App.render();
 });
 App.action('today.mm-edit', function(d){
-  App.go('projects');
-  setTimeout(function(){ App.actions['proj.detail']({id:d.id}); },60);
+  var p=P.byId(d.id); if(!p) return;
+  App.mmEditor.open(p, function(){ App.render(); });
+});
+App.action('today.mm-export', function(d){
+  var p=P.byId(d.id); if(!p||!p.tree) return;
+  var txt=JSON.stringify(p.tree,null,2);
+  try{ if(navigator.clipboard) navigator.clipboard.writeText(txt); }catch(e){}
+  App.modal.open({title:'导图 JSON（已复制）',body:'<pre class="cardpre">'+U.esc(txt)+'</pre>'});
 });
 App.action('today.mm-locate', function(d){
   var p=P.byId(d.id); if(!p) return;

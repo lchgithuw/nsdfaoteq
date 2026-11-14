@@ -1,0 +1,118 @@
+(function(){
+'use strict';
+var App = window.App;
+var U = App.util;
+
+/* 导图就地编辑器：点节点→改文字/加子主题/删除/收起展开/撤销；每次改动立即写回 project.tree */
+App.mmEditor = {
+  openDraft: function(tree, onDone){
+    var fake={uid:'draft',tree:tree||{uid:U.uid('n'),t:'流程',d:'',cur:0,items:[]},treeCur:null};
+    App.mmEditor.open(fake, function(){ if(onDone) onDone(fake.tree); });
+  },
+  open: function(p, onChange){
+    if(!p||!p.tree){ U.toast('还没有流程'); return; }
+    var undo=[];
+    var sel=null;
+    var inst=null;
+
+    function snap(){ undo.push(JSON.stringify(p.tree)); if(undo.length>20) undo.shift(); }
+    function apply(){ snap(); App.saveNow(); inst.refresh(p.tree); renderSide(); }
+
+    var body='<div class="mme">'
+      +'<div class="mme-bar">'
+      +'<button data-mme="add">+ 子主题</button>'
+      +'<button data-mme="del">删除</button>'
+      +'<button data-mme="fold">递归收起</button>'
+      +'<button data-mme="unfold">递归展开</button>'
+      +'<button data-mme="undo">撤销</button>'
+      +'<button data-mme="fit">适配画布</button>'
+      +'</div>'
+      +'<div class="mme-canvas" id="mmeHost"></div>'
+      +'<div class="mme-side" id="mmeSide"></div>'
+      +'</div>';
+
+    App.modal.open({
+      title:'编辑流程导图',
+      saveText:'完成',
+      body:body,
+      onSave:function(){ if(onChange) onChange(); App.render(); }
+    });
+
+    var host=U.$('mmeHost');
+    var canvasOk=false;
+    try{ var c0=document.createElement('canvas'); canvasOk=!!(c0&&c0.getContext&&c0.getContext('2d')); }catch(e){}
+    if(!canvasOk){ host.innerHTML='<div class="muted" style="padding:20px">此环境不支持 canvas</div>'; return; }
+
+    inst=App.mindmap(host,{
+      root:p.tree,
+      currentId:p.treeCur||null,
+      onSelect:function(n){ sel=n; renderSide(); }
+    });
+
+    function find(uid){ var hit=null; (function w(n){ if(!n) return; if(n.uid===uid) hit=n; (n.items||[]).forEach(w); })(p.tree); return hit; }
+    function findParent(uid){ var hit=null; (function w(n){ (n.items||[]).forEach(function(k){ if(k.uid===uid) hit={parent:n,node:k}; w(k); }); })(p.tree); return hit; }
+
+    function renderSide(){
+      var el=U.$('mmeSide');
+      if(!el) return;
+      if(!sel){ el.innerHTML='<div class="muted">点一个节点开始编辑</div>'; return; }
+      var n=find(sel.uid)||sel;
+      el.innerHTML='<div class="ms-title">节点编辑</div>'
+        +'<textarea id="mmeT" rows="2" placeholder="节点文字">'+U.esc(n.t||'')+'</textarea>'
+        +'<textarea id="mmeD" rows="3" placeholder="补充说明（会显示在节点下方）">'+U.esc(n.d||'')+'</textarea>'
+        +'<div class="ms-meta">子节点 '+(n.items||[]).length+' 个</div>'
+        +'<button data-mme="save">保存修改</button>';
+    }
+
+    document.querySelector('.mme').addEventListener('click',function(e){
+      var b=e.target.closest('[data-mme]');
+      if(!b) return;
+      var act=b.getAttribute('data-mme');
+      if(act==='save'){
+        var n=sel?find(sel.uid):null;
+        if(!n) return;
+        var t=U.$('mmeT'), d=U.$('mmeD');
+        snap();
+        if(t) n.t=t.value.trim();
+        if(d) n.d=d.value.trim();
+        App.saveNow(); inst.refresh(p.tree); renderSide(); U.toast('已保存');
+        return;
+      }
+      if(act==='add'){
+        if(!sel){ U.toast('先选一个节点'); return; }
+        var par=find(sel.uid);
+        if(!par) return;
+        snap();
+        par.items=par.items||[];
+        par.items.push({uid:U.uid('n'),t:'新节点',d:'',cur:0,items:[]});
+        App.saveNow(); inst.refresh(p.tree); U.toast('已加子主题');
+        return;
+      }
+      if(act==='del'){
+        if(!sel){ U.toast('先选一个节点'); return; }
+        if(sel.uid===p.tree.uid){ U.toast('根节点不能删'); return; }
+        var f=findParent(sel.uid);
+        if(!f) return;
+        snap();
+        f.parent.items=f.parent.items.filter(function(k){ return k.uid!==sel.uid; });
+        sel=null; App.saveNow(); inst.refresh(p.tree); renderSide(); U.toast('已删除');
+        return;
+      }
+      if(act==='undo'){
+        if(!undo.length){ U.toast('没有可撤销的'); return; }
+        p.tree=JSON.parse(undo.pop());
+        App.saveNow(); inst.refresh(p.tree); U.toast('已撤销');
+        return;
+      }
+      if(act==='fit'){ inst.fit(); return; }
+      if(act==='fold'||act==='unfold'){
+        var target=sel?find(sel.uid):p.tree;
+        (function w(n){ if(act==='fold') n.__fold=true; (n.items||[]).forEach(w); })(target);
+        App.saveNow();
+        inst.refresh(p.tree);
+        U.toast(act==='fold'?'已收起分支（数据未删，仅显示）':'已展开分支');
+      }
+    });
+  }
+};
+})();

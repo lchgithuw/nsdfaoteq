@@ -605,3 +605,20 @@ textarea{resize:vertical}
 .fp-cur{padding:8px 16px;border-top:1px solid #171f28;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
 .fp-cur b{color:var(--accent)}
 .fp-cur button{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 8px}
+
+
+/* 导图工具栏 / 编辑器 */
+.mm-tools{display:flex;gap:8px;margin:0 0 10px}
+.mm-tools button{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:3px 10px}
+.mm-tools button:hover{color:var(--accent);border-color:var(--accent)}
+.dv-flow .mm-host{height:400px}
+.mme{display:grid;grid-template-rows:auto 1fr;gap:0;height:70vh}
+.mme-bar{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.mme-bar button{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:5px;padding:4px 10px}
+.mme-canvas{position:relative;min-height:320px;margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mm-stage{position:absolute;inset:0}
+.mme-side{position:absolute;right:16px;top:120px;width:260px;background:#12181f;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px}
+.mme-side textarea{width:100%;margin-bottom:8px;font-size:13px}
+.ms-title{font-size:12px;color:var(--accent);font-weight:700;margin-bottom:8px}
+.ms-meta{font-size:11px;color:var(--dim);margin:4px 0 8px}
+.mme-side button{width:100%;font-size:12px;color:#14100a;background:var(--accent);border-radius:5px;padding:6px}

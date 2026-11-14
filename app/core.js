@@ -330,6 +330,14 @@ function stageRowHTML(st,i){
 
 App.form = {
   open: function(title,fields,values,cb){
+    App.form._values=values||{};
+    App.form._fields=fields;
+    App.form._cb=cb;
+    App.form._title=title;
+    App.form._render(title,fields,values,cb);
+  },
+  refresh: function(){ App.form._render(App.form._title,App.form._fields,App.form._values,App.form._cb); },
+  _render: function(title,fields,values,cb){
     var body=fields.map(function(f){
       var v=values[f.k]==null?'':values[f.k];
       if(f.type==='area') return '<label class="field"><span>'+U.esc(f.label)+'</span><textarea id="f_'+f.k+'" rows="'+(f.rows||3)+'">'+U.esc(v)+'</textarea></label>';
@@ -337,6 +345,15 @@ App.form = {
         var arr=Array.isArray(v)?v:[];
         return '<div class="field"><span>'+U.esc(f.label)+'</span><div class="multi" id="f_'+f.k+'">'
           +f.opts.map(function(o){ return '<label><input type="checkbox" value="'+U.esc(o.v)+'"'+(arr.indexOf(o.v)>=0?' checked':'')+'> '+U.esc(o.label)+'</label>'; }).join('')
+          +'</div></div>';
+      }
+      if(f.type==='mmtree'){
+        var cur=v||{t:'',d:'',cur:0,items:[]};
+        var cnt=0; (function w(n){ cnt++; (n.items||[]).forEach(w); })(cur);
+        return '<div class="field"><span>'+U.esc(f.label)+'</span>'
+          +'<div class="mmtree-box" data-k="'+f.k+'">'
+          +'<div class="mmtree-info">当前 '+cnt+' 个节点 · 在导图里点节点编辑文字，加子主题、删除、撤销</div>'
+          +'<button type="button" class="open-mm" data-act="mm-open" data-k="'+f.k+'">打开导图编辑</button>'
           +'</div></div>';
       }
       if(f.type==='tree'){
@@ -366,7 +383,9 @@ App.form = {
       onSave:function(){
         var o={};
         fields.forEach(function(f){
-          if(f.type==='tree'){
+          if(f.type==='mmtree'){
+            o[f.k]=App._mmDraft||App.form._values[f.k]||{t:'',d:'',cur:0,items:[]};
+          }else           if(f.type==='tree'){
             var tbox=U.$('f_'+f.k);
             var tT=U.$('tr_t_'+f.k), tD=U.$('tr_d_'+f.k);
             o[f.k]={
@@ -482,6 +501,14 @@ App.help = {
     });
   }
 };
+
+App.action('mm-open', function(d){
+  var v=App.form._values&&App.form._values[d.k];
+  App.mmEditor.openDraft(v||{uid:U.uid('n'),t:'流程',d:'',cur:0,items:[]}, function(newTree){
+    App._mmDraft=newTree;
+    App.form.refresh&&App.form.refresh();
+  });
+});
 
 App.ready = true;
 })();
