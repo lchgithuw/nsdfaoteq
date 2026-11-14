@@ -59,8 +59,8 @@ App.mindmap = function(host, opts){
     }
     var w=maxW;
     var titleH=lines.length*(fs+6);
-    var subH=subLines.length? (subLines.length*16+6) : 0;
-    var h=titleH+subH+18;
+    var subH=subLines.length? (subLines.length*15+4) : 0;
+    var h=subLines.length? (titleH+subH+16) : Math.max(titleH+14,34);
     return {w:w,h:h,fs:fs,lines:lines,sub:subLines,titleH:titleH,subH:subH};
   }
 
@@ -151,26 +151,23 @@ App.mindmap = function(host, opts){
       ctx.lineWidth=(isCur||isSel?2:1)/camera.z;
       ctx.fill(); ctx.stroke();
 
-      var padX=12, ty=y+9+r.fs;
+      var padX=12;
+      var titleBlockH=r.lines.length*(r.fs+6);
+      var ty=(r.sub&&r.sub.length)
+        ? y+8+r.fs
+        : y+(r.h-titleBlockH)/2+r.fs;
       r.lines.forEach(function(line,i){
         ctx.font='600 '+r.fs+'px system-ui,"Microsoft YaHei",sans-serif';
         ctx.fillStyle=(r.depth===0||isCur)?'#ffffff':'#e6ebf2';
         ctx.fillText(line,x+padX,ty+i*(r.fs+6));
       });
       if(r.sub&&r.sub.length){
-        var lineY=y+9+r.titleH+2;
-        // 分隔线
-        ctx.beginPath();
-        ctx.moveTo(x+padX,lineY);
-        ctx.lineTo(x+r.w-padX,lineY);
-        ctx.strokeStyle='#243040';
-        ctx.lineWidth=1/camera.z;
-        ctx.stroke();
-        var sy=lineY+14;
+        // 副文本：字号更小、颜色更淡，不加分隔线
+        var sy=ty+r.lines.length*(r.fs+6);
         r.sub.forEach(function(line,i){
           ctx.font='11px system-ui,"Microsoft YaHei",sans-serif';
-          ctx.fillStyle='#8b97a8';
-          ctx.fillText(line,x+padX+2,sy+i*16);
+          ctx.fillStyle='#5f6b7c';
+          ctx.fillText(line,x+padX,sy+i*15);
         });
       }
       // 当前标记
