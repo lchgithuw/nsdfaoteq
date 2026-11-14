@@ -247,27 +247,25 @@ function projCard(p){
   var db=App.db;
   var pr=P.progress(p);
   var tags=(p.tags||[]).length?p.tags.join(' / '):'—';
-  var goals=(p.goals||[]).map(function(gid){
-    var found=null;
-    Object.keys(db.goalTree||{}).forEach(function(age){
-      (db.goalTree[age]||[]).forEach(function(g){ if(g.uid===gid) found=g; });
-    });
-    return found?found.t:null;
-  }).filter(Boolean);
+  var minds=(p.minds||[]).map(function(id){ return (db.mindsets||[]).filter(function(x){ return x.uid===id; })[0]; }).filter(Boolean);
+  var models=(p.models||[]).map(function(id){ return (db.models||[]).filter(function(x){ return x.uid===id; })[0]; }).filter(Boolean);
   var h='<section class="projcard">';
   h+='<div class="pc-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span>'
     +'<span class="pc-edit" data-act="proj.detail" data-id="'+p.uid+'">编辑</span></div>';
-  if(p.why) h+='<div class="pc-line"><i>为什么</i><span>'+U.esc(p.why)+'</span></div>';
-  h+='<div class="pc-line"><i>年龄段</i><span>'+U.esc(tags)+'</span></div>';
-  if(goals.length) h+='<div class="pc-line"><i>目标</i><span>'+goals.map(function(g){return '<span class="tag">'+U.esc(g)+'</span>';}).join(' ')+'</span></div>';
-  h+='<div class="pc-line"><i>入口</i><span>'+(p.entry?U.esc(p.entry):'<em>未写</em>')+'</span></div>';
-  h+='<div class="pc-line"><i>进度</i><span>'+pr.done+'/'+pr.total+' 步 · 完成标准：'+(p.done?U.esc(p.done):'<em>未写</em>')+'</span></div>';
-  if((p.assets||[]).length) h+='<div class="pc-line"><i>素材</i><span>'+p.assets.map(function(a){ return U.esc(a.t); }).join('、')+'</span></div>';
-  if((p.outputs||[]).length) h+='<div class="pc-line"><i>产出</i><span>'+p.outputs.map(function(a){ return U.esc(a.t); }).join('、')+'</span></div>';
+  h+='<div class="pc-grid">';
+  h+='<div class="pc-cell wide"><i>为什么</i><span>'+(p.why?U.esc(p.why):'<em>未写</em>')+'</span></div>';
+  h+='<div class="pc-cell"><i>年龄段</i><span>'+U.esc(tags)+'</span></div>';
+  h+='<div class="pc-cell"><i>入口</i><span>'+(p.entry?U.esc(p.entry):'<em>未写</em>')+'</span></div>';
+  h+='<div class="pc-cell wide"><i>进度</i><span>'+pr.done+'/'+pr.total+' 步 · 完成标准：'+(p.done?U.esc(p.done):'<em>未写</em>')+'</span></div>';
+  h+='</div>';
+  // 心态 / 思维 放在卡最下方
+  h+='<div class="pc-bottom">';
+  h+='<div class="pc-chips"><i>心态</i>'+(minds.length?minds.map(function(m){ return '<span class="chip chip-mind" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join(''):'<span class="muted">无</span>')+'</div>';
+  h+='<div class="pc-chips"><i>思维</i>'+(models.length?models.map(function(m){ return '<span class="chip chip-model" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join(''):'<span class="muted">无</span>')+'</div>';
+  h+='</div>';
   h+='</section>';
   return h;
 }
-
 /* ---------- 中间区：详情 + 笔记 ---------- */
 function detailView(p){
   var db=App.db;
@@ -285,20 +283,6 @@ function detailView(p){
   var acts=p.acts||[], actsDone=acts.filter(function(x){ return x.done; }).length;
 
   var h='<section class="detailview">';
-  h+='<div class="dv-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span><span class="pc-edit" data-act="proj.detail" data-id="'+p.uid+'">编辑</span></div>';
-
-  // 1 心态
-  h+='<div class="dv-block"><h4>心态</h4>';
-  if(minds.length) h+='<div class="chiprow">'+minds.map(function(m){ return '<span class="chip chip-mind" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join('')+'</div>';
-  else h+='<p><em>无</em></p>';
-  h+='</div>';
-
-  // 2 思维
-  h+='<div class="dv-block"><h4>思维</h4>';
-  if(models.length) h+='<div class="chiprow">'+models.map(function(m){ return '<span class="chip chip-model" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join('')+'</div>';
-  else h+='<p><em>无</em></p>';
-  h+='</div>';
-
   // 3 当前
   h+='<div class="dv-block"><h4>当前</h4>';
   h+='<p>'+(p.treeCurName?'<span class="curdot">●</span> <b>'+U.esc(p.treeCurName)+'</b>':'<em>未标记</em>')+'</p>';

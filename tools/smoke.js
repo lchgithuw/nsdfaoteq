@@ -288,6 +288,12 @@ A.actions['today.add-cand-from-panel']({id:freeProj.uid});
 if(A.db.cands.indexOf(freeProj.uid)<0) throw new Error('add cand from panel failed');
 A.modal.close();
 console.log('flow: footer + pick panel OK');
+// 项目卡：紧凑两栏 + 心态/思维在卡内
+const cv=getEl('view').innerHTML;
+if(cv.indexOf('pc-grid')<0) throw new Error('compact card grid missing');
+if(cv.indexOf('pc-chips')<0) throw new Error('mind/model chips missing from card');
+console.log('flow: compact project card OK');
+
 
 
 // 导图收起/展开需真实 canvas，改由浏览器验证
