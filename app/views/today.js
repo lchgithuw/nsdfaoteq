@@ -287,51 +287,45 @@ function detailView(p){
   var h='<section class="detailview">';
   h+='<div class="dv-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span><span class="pc-edit" data-act="proj.detail" data-id="'+p.uid+'">编辑</span></div>';
 
-  // 当前在哪
-  h+='<div class="dv-block"><h4>当前在哪</h4>';
-  if(stageTotal) h+='<p>流程：共 '+stageTotal+' 段</p>';
-  if(p.treeCurName) h+='<p>当前执行：<b>'+U.esc(p.treeCurName)+'</b></p>';
-  else h+='<p><em>还没标记当前节点。去下面流程面板点选节点后点「重新标记」。</em></p>';
-  if(!stageTotal) h+='<p><em>还没有流程。点下面「编辑」加第一层。</em></p>';
-  h+='</div>';
-
-  // 输入 / 输出
-  h+='<div class="dv-block"><h4>输入（素材）</h4>';
-  if((p.assets||[]).length) h+='<ul>'+p.assets.map(function(x){ return '<li>'+U.esc(x.t)+(x.u?' <span class="muted">'+U.esc(x.u)+'</span>':'')+'</li>'; }).join('')+'</ul>';
+  // 1 心态
+  h+='<div class="dv-block"><h4>心态</h4>';
+  if(minds.length) h+='<div class="chiprow">'+minds.map(function(m){ return '<span class="chip chip-mind" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join('')+'</div>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
-  h+='<div class="dv-block"><h4>输出（产出）</h4>';
-  if((p.outputs||[]).length) h+='<ul>'+p.outputs.map(function(x){ return '<li>'+U.esc(x.t)+(x.u?' <span class="muted">'+U.esc(x.u)+'</span>':'')+'</li>'; }).join('')+'</ul>';
+  // 2 思维
+  h+='<div class="dv-block"><h4>思维</h4>';
+  if(models.length) h+='<div class="chiprow">'+models.map(function(m){ return '<span class="chip chip-model" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join('')+'</div>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
-  // 步骤
+  // 3 当前
+  h+='<div class="dv-block"><h4>当前</h4>';
+  if(p.treeCurName) h+='<p><b>'+U.esc(p.treeCurName)+'</b></p>';
+  else h+='<p><em>还没标记当前节点。去下面「流程」点选节点后点「重新标记」。</em></p>';
+  h+='</div>';
+
+  // 4 步骤
   h+='<div class="dv-block"><h4>步骤</h4>';
   if(acts.length) h+='<p>'+actsDone+' / '+acts.length+' 完成</p><ul>'+acts.map(function(x){ return '<li>'+(x.done?'✓ ':'○ ')+U.esc(x.t)+'</li>'; }).join('')+'</ul>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
-  // 场景卡
-  h+='<div class="dv-block"><h4>这个项目的场景卡</h4>';
+  // 5 流程（占位，实际面板在下面 flowPanel）
+  h+='<div class="dv-block"><h4>流程</h4>';
+  if(stageTotal) h+='<p>共 '+stageTotal+' 段 · 见下方导图面板</p>';
+  else h+='<p><em>还没有流程。点下方「编辑」加第一层。</em></p>';
+  h+='</div>';
+
+  // 6 场景卡
+  h+='<div class="dv-block"><h4>场景卡</h4>';
   if(cards.length) h+='<div class="chiprow">'+cards.map(function(c){ return '<span class="chip chip-scene" title="'+U.esc(c.then||'')+'">'+U.esc((c.if||'').slice(0,14))+'</span>'; }).join('')+'</div>';
-  else h+='<p><em>未选。去项目详情「这个项目用哪几张场景卡」勾选。</em></p>';
-  h+='</div>';
-
-  // 心态 / 思维
-  h+='<div class="dv-block"><h4>关联心态</h4>';
-  if(minds.length) h+='<div class="chiprow">'+minds.map(function(m){ return '<span class="chip chip-mind" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join('')+'</div>';
   else h+='<p><em>无</em></p>';
   h+='</div>';
 
-  h+='<div class="dv-block"><h4>关联思维</h4>';
-  if(models.length) h+='<div class="chiprow">'+models.map(function(m){ return '<span class="chip chip-model" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join('')+'</div>';
-  else h+='<p><em>无</em></p>';
-  h+='</div>';
-
-  // 笔记
-  h+='<div class="dv-block"><h4>今天的笔记</h4>'
-    +'<textarea id="dvNote" rows="10" data-uid="'+p.uid+'" placeholder="随便写：想法、卡住的地方、要记的事……">'+U.esc(note)+'</textarea>'
+  // 7 笔记
+  h+='<div class="dv-block"><h4>笔记</h4>'
+    +'<textarea id="dvNote" rows="8" data-uid="'+p.uid+'" placeholder="随便写：想法、卡住的地方、要记的事……">'+U.esc(note)+'</textarea>'
     +'<div class="cap"><button data-act="today.note-save" data-id="'+p.uid+'">保存笔记</button><span class="muted">只存今天的</span></div></div>';
   h+='</section>';
   return h;
