@@ -146,9 +146,9 @@ App.mindmap = function(host, opts){
       var x=r.x-r.w/2, y=r.y-r.h/2;
       roundRect(x,y,r.w,r.h,7);
       if(r.depth===0){ ctx.fillStyle='#1b2431'; ctx.strokeStyle='#e9a23b'; }
-      else if(isCur){ ctx.fillStyle='#2b2214'; ctx.strokeStyle='#e9a23b'; }
+      else if(isCur){ ctx.fillStyle='#12261a'; ctx.strokeStyle='#3ddc84'; }
       else { ctx.fillStyle='#141b24'; ctx.strokeStyle=isSel?'#7fb2ff':'#2a3542'; }
-      ctx.lineWidth=(isCur||isSel?2:1)/camera.z;
+      ctx.lineWidth=(isCur||isSel?2:1.2)/camera.z;
       ctx.fill(); ctx.stroke();
 
       var padX=12;
@@ -173,7 +173,7 @@ App.mindmap = function(host, opts){
       // 当前标记
       if(isCur){
         ctx.font='11px system-ui,sans-serif';
-        ctx.fillStyle='#e9a23b';
+        ctx.fillStyle='#3ddc84';
         ctx.fillText('● 当前',x+padX,y+r.h-5);
       }
       // 收起指示

@@ -301,8 +301,9 @@ function detailView(p){
 
   // 3 当前
   h+='<div class="dv-block"><h4>当前</h4>';
-  if(p.treeCurName) h+='<p><b>'+U.esc(p.treeCurName)+'</b></p>';
-  else h+='<p><em>还没标记当前节点。去下面「流程」点选节点后点「重新标记」。</em></p>';
+  h+='<p>'+(p.treeCurName?'<span class="curdot">●</span> <b>'+U.esc(p.treeCurName)+'</b>':'<em>未标记</em>')+'</p>';
+  h+='<button class="ghostbtn" data-act="today.mm-mark" data-id="'+p.uid+'">标记当前（选中节点）</button>';
+  if(p.treeCurName) h+=' <button class="ghostbtn" data-act="today.mm-locate" data-id="'+p.uid+'">定位到当前</button>';
   h+='</div>';
 
   // 4 步骤
@@ -314,14 +315,18 @@ function detailView(p){
   // 5 流程（可编辑思维导图）
   h+='<div class="dv-block dv-flow"><h4>流程</h4>'
     +'<div class="mm-tools">'
-    +'<button data-act="today.mm-edit" data-id="'+p.uid+'">编辑导图</button>'
+    +'<button class="markbtn" data-act="today.mm-mark" data-id="'+p.uid+'">标记当前</button>'
     +'<button data-act="today.mm-locate" data-id="'+p.uid+'">定位到当前</button>'
     +'<button data-act="today.mm-fit" data-id="'+p.uid+'">适应窗口</button>'
-    +'<button data-act="today.mm-export" data-id="'+p.uid+'">导出 JSON</button>'
+    +'<button data-act="today.mm-edit" data-id="'+p.uid+'">编辑导图</button>'
     +'</div>'
     +'<div id="mmHost" class="mm-host"></div>'
-    +(p.treeCurName?'<div class="fp-cur">当前执行：<b>'+U.esc(p.treeCurName)+'</b> <button data-act="today.mm-mark" data-id="'+p.uid+'">重新标记</button></div>'
-      :'<div class="fp-cur muted">还没标记当前节点：在导图里点一个节点，再点「重新标记」。</div>')
+    +'<div class="fp-cur">'
+    +(p.treeCurName
+      ? '当前执行：<b class="curdot">●</b> <b>'+U.esc(p.treeCurName)+'</b>'
+      : '当前执行：<span class="muted">未标记</span>')
+    +'<span class="muted" style="margin-left:auto">先点选节点，再点「标记当前」</span>'
+    +'</div>'
     +'</div>';
 
   // 6 场景卡
@@ -572,7 +577,11 @@ App.action('today.mm-mark', function(d){
   (function walk(n){ if(!n) return; if(n.uid===uid) hit=n; (n.items||[]).forEach(walk); })(p.tree);
   if(!hit){ U.toast('节点没找到'); return; }
   p.treeCur=uid; p.treeCurName=hit.t||'';
-  App.saveNow(); App.render(); U.toast('已标记当前节点：'+(hit.t||''));
+  App.state.mmSel=null;
+  App.saveNow();
+  if(App.mm){ App.mm.refresh(p.tree,uid); App.mm.focusOn(uid); }
+  App.render();
+  U.toast('已标记当前：'+(hit.t||''));
 });
 App.action('today.mid', function(d){
   App.state.midMode=d.v; App.render();
