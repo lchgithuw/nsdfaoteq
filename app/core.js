@@ -364,6 +364,10 @@ function stageRowHTML(st,i){
     +'</div></div>';
 }
 
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('.cleardate');
+  if(b){ e.preventDefault(); var el=U.$(b.getAttribute('data-clear')); if(el) el.value=''; }
+});
 App.form = {
   open: function(title,fields,values,cb){
     App.form._values=values||{};
@@ -413,7 +417,7 @@ App.form = {
           +arr.map(function(st,i){ return stageRowHTML(st,i); }).join('')
           +'</div><button type="button" class="addstage" data-stage-act="add" data-k="'+f.k+'">+ 加一段</button></div>';
       }
-      if(f.type==='date') return '<label class="field"><span>'+U.esc(f.label)+'</span><input type="date" id="f_'+f.k+'" value="'+U.esc(v)+'"></label>';
+      if(f.type==='date') return '<label class="field"><span>'+U.esc(f.label)+'</span><div class="datefield"><input type="date" id="f_'+f.k+'" value="'+U.esc(v)+'"><button type="button" class="cleardate" data-clear="f_'+f.k+'">清空</button></div></label>';
       if(f.type==='select') return '<label class="field"><span>'+U.esc(f.label)+'</span><select id="f_'+f.k+'">'+f.opts.map(function(o){
         return '<option value="'+U.esc(o.v)+'"'+(o.v===v?' selected':'')+'>'+U.esc(o.label)+'</option>';
       }).join('')+'</select></label>';

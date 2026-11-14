@@ -59,7 +59,7 @@ function row(p){
     +'<div class="pmain">'
     +'<div class="pname">'+U.esc(p.name)+' <span class="tag">'+U.esc(p.cat||'未分类')+'</span></div>'
     +'<div class="pnext">'+U.esc(P.next(p)||'未设置下一步')+'</div>'
-    +'<div class="pdate">'+((p.dateStart||p.dateEnd)?U.esc(p.dateStart||'—')+' 至 '+U.esc(p.dateEnd||'—'):'<span class="muted">未设时间</span>')+'</div>'
+    +'<div class="pdate">'+((p.dateStart||p.dateEnd)?U.esc(p.dateStart||'—')+' 至 '+U.esc(p.dateEnd||'—'):'长期项目')+'</div>'
     +'<div class="meta">'+pr.done+'/'+pr.total+' 步 · 心态 '+(p.minds||[]).length+' · 思维 '+(p.models||[]).length+(p.entry?' · 入口：'+U.esc(p.entry):'')+'</div>'
     +'</div>'
     +'<div class="pbtns">'+btns+'</div></div>';

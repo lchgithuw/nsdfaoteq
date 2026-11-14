@@ -252,7 +252,7 @@ function projCard(p){
   var h='<section class="projcard">';
   var dr=(p.dateStart||p.dateEnd)
     ? U.esc(p.dateStart||'—')+' 至 '+U.esc(p.dateEnd||'—')
-    : '<em>未设</em>';
+    : '长期项目';
   h+='<div class="pc-head"><b>'+U.esc(p.name)+'</b><span class="tag">'+U.esc(p.cat||'未分类')+'</span>'
     +'<span class="pc-date">'+dr+'</span>'
     +'<span class="pc-edit" data-act="proj.detail" data-id="'+p.uid+'">编辑</span></div>';

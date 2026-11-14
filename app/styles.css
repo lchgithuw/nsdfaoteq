@@ -687,3 +687,11 @@ textarea{resize:vertical}
 
 .pc-date{font-size:12px;color:var(--muted);margin-left:auto;margin-right:10px}
 .pdate{font-size:12px;color:var(--muted);margin-top:2px}
+
+
+.datefield{display:flex;gap:8px;align-items:center}
+.datefield input[type=date]{flex:1;color-scheme:dark}
+.cleardate{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:4px 10px;background:#141b24}
+.cleardate:hover{color:var(--accent);border-color:var(--accent)}
+input[type=date]{color-scheme:dark}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.75);cursor:pointer}

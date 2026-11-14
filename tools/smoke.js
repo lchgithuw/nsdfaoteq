@@ -293,6 +293,19 @@ const cv=getEl('view').innerHTML;
 if(cv.indexOf('pc-grid')<0) throw new Error('compact card grid missing');
 if(cv.indexOf('pc-chips')<0) throw new Error('mind/model chips missing from card');
 console.log('flow: compact project card OK');
+// 日期字段可读可存
+const dpj=A.proj.current();
+A.actions['proj.detail']({id:dpj.uid});
+if(!getEl('f_dateStart')) throw new Error('date field missing');
+getEl('f_dateStart').value='2026-11-01';
+getEl('f_dateEnd').value='2027-01-31';
+A._onSave();
+if(A.proj.byId(dpj.uid).dateStart!=='2026-11-01') throw new Error('date save failed');
+A.modal.close();
+A.render();
+if(getEl('view').innerHTML.indexOf('2026-11-01')<0) throw new Error('date not shown on card');
+console.log('flow: project date range OK');
+
 
 
 
