@@ -153,6 +153,12 @@ function edit(id){
     p2.assets=(o.assets||'').split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(line){ var at=line.indexOf('|'); return at<0?{t:line,u:''}:{t:line.slice(0,at).trim(),u:line.slice(at+1).trim()}; });
     p2.outputs=(o.outputs||'').split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(line){ var at=line.indexOf('|'); return at<0?{t:line,u:''}:{t:line.slice(0,at).trim(),u:line.slice(at+1).trim()}; });
     p2.models=o.models||[];
+    // 新项目自动进候选；满了只提示，仍留在全部项目
+    if(!id){
+      var cr=App.slots.addCand(p2.uid);
+      if(!cr.ok){ U.toast('候选项目已满，请先剔除一个候选项目，本项目已放入全部项目列表'); }
+      else U.toast('已创建并加入候选');
+    }
     if(!App.db.current) App.db.current=p2.uid;
     if(!p2.archived&&App.db.active.indexOf(p2.uid)<0) App.db.active.push(p2.uid);
     App.saveNow(); App.render(); U.toast('已保存');

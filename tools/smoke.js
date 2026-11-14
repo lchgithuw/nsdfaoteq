@@ -277,6 +277,18 @@ if(A.db.daySlots[0]!==dragUid) throw new Error('moveSlot insert failed');
 if(A.db.daySlots.length!==5) throw new Error('day cap broken');
 if(A.db.cands[0]!==allP[4].uid) throw new Error('overflow not pushed to cand first');
 console.log('flow: drag move + overflow OK');
+// 底部按钮 + 候选面板
+if(getEl('view').innerHTML.indexOf('footbtn')<0) throw new Error('footer buttons missing');
+A.actions['today.pick-cand']({});
+if(getEl('mbody').innerHTML.indexOf('picklist')<0) throw new Error('pick panel missing');
+A.modal.close();
+A.db.cands=[];
+const freeProj=A.db.projects.filter(function(x){return !x.archived&&!A.slots.has(x.uid)&&!A.slots.isCand(x.uid);})[0];
+A.actions['today.add-cand-from-panel']({id:freeProj.uid});
+if(A.db.cands.indexOf(freeProj.uid)<0) throw new Error('add cand from panel failed');
+A.modal.close();
+console.log('flow: footer + pick panel OK');
+
 
 // 导图收起/展开需真实 canvas，改由浏览器验证
 

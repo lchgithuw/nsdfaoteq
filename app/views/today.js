@@ -378,11 +378,11 @@ function candList(cur){
   h+='<div class="dropzone drop-cand" data-zone="cand">'
     +(cands.length?cands.map(function(x){ return slotRow(x,cur); }).join(''):'<div class="muted" style="padding:6px 8px">空</div>')
     +'</div>';
-  h+='<div class="candhead">全部项目<span class="muted">点击加入候选</span></div>';
-  h+='<div class="candpick">'+others.slice(0,40).map(function(x){
-    return '<button type="button" class="pickbtn" data-pick="'+x.uid+'">'+U.esc(x.name)+'</button>';
-  }).join('')+'</div>';
-  h+='<div class="cap"><button type="button" class="newbtn">+ 新项目</button></div>';
+  h+='<div class="candfoot">';
+  h+='<button type="button" class="footbtn" data-act="today.goto-all">全部项目</button>';
+  h+='<button type="button" class="footbtn primary-foot" data-act="today.pick-cand">加入候选</button>';
+  h+='<button type="button" class="footbtn" data-act="today.new-project">+ 新项目</button>';
+  h+='</div>';
   h+='</aside>';
   return h;
 }
@@ -435,12 +435,6 @@ V.bind = function(){
 function bindLeftPanel(){
   var list=U.$('candList');
   if(!list) return;
-  // 底部两个按钮（事件委托，避免 inline data-act 失效）
-  list.addEventListener('click',function(e){
-    var pick=e.target.closest&&e.target.closest('[data-pick]');
-    if(pick){ App.actions['today.cand-add']({id:pick.getAttribute('data-pick')}); return; }
-    if(e.target.closest&&e.target.closest('.newbtn')){ App.actions['proj.new'](); return; }
-  });
   var dragUid=null;
   list.querySelectorAll('.candrow').forEach(function(row){
     row.addEventListener('dragstart',function(e){
@@ -505,6 +499,38 @@ function advanceLeaf(p){
 App.action('today.slot-add', function(d){
   var r=App.slots.addDay(d.id);
   U.toast(r.msg);
+  App.render();
+});
+App.action('today.pick-cand', function(){
+  var db=App.db;
+  var all=db.projects.filter(function(x){ return !x.archived; });
+  var rows=all.map(function(x){
+    var st='none', label='全部';
+    if(App.db.current===x.uid&&App.slots.has(x.uid)){ st='current'; label='当前'; }
+    else if(App.slots.has(x.uid)){ st='day'; label='今天在跑'; }
+    else if(App.slots.isCand(x.uid)){ st='cand'; label='候选'; }
+    var btn=(st==='none')?'<button data-act="today.add-cand-from-panel" data-id="'+x.uid+'">加入候选</button>':'';
+    return '<div class="pickrow"><span class="pickname">'+U.esc(x.name)+'</span>'
+      +'<span class="tag">'+label+'</span>'+btn+'</div>';
+  }).join('');
+  var h='<div class="picklist">'
+    +'<div class="muted" style="margin-bottom:8px">候选 '+App.slots.cands().length+'/'+App.LIMITS.cand+' · 今天在跑 '+App.slots.day().length+'/'+App.LIMITS.day+'</div>'
+    +rows+'</div>';
+  App.modal.open({title:'加入候选（全部项目）',body:h});
+});
+App.action('today.goto-all', function(){
+  App.state.projTab='all';
+  App.go('projects');
+  setTimeout(function(){ App.render(); },30);
+});
+App.action('today.new-project', function(){
+  App.actions['proj.new']();
+});
+App.action('today.add-cand-from-panel', function(d){
+  var r=App.slots.addCand(d.id);
+  if(!r.ok){ U.toast('候选项目已满，请先剔除一个候选项目'); return; }
+  U.toast('已加入候选');
+  App.actions['today.pick-cand']();
   App.render();
 });
 App.action('today.move-slot', function(d){

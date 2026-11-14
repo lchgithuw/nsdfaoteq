@@ -646,3 +646,18 @@ textarea{resize:vertical}
 .pickbtn{display:block;width:100%;text-align:left;font-size:12px;color:var(--muted);padding:4px 8px;border:0;background:none;cursor:pointer}
 .pickbtn:hover{background:#151b22;color:var(--accent)}
 .newbtn{font-size:12px;color:var(--accent)}
+
+
+/* 左栏底部按钮 */
+.candfoot{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #1a222c}
+.footbtn{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#141b24;cursor:pointer}
+.footbtn:hover{color:var(--accent);border-color:var(--accent)}
+.primary-foot{color:#14100a;background:var(--accent);border-color:var(--accent);font-weight:600}
+.primary-foot:hover{color:#14100a;filter:brightness(1.08)}
+
+/* 候选选择面板 */
+.picklist{max-height:60vh;overflow:auto}
+.pickrow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #171f28;font-size:13px}
+.pickname{flex:1;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickrow button{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:4px;padding:3px 8px}
+.pickrow button:hover{border-color:var(--accent)}
