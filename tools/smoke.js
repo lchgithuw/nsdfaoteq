@@ -267,6 +267,17 @@ if(fv.indexOf('dv-flow')<0) throw new Error('flow panel missing');
 if(fv.indexOf('当前执行')<0) throw new Error('current marker missing');
 if(fv.indexOf('定位到当前')<0) throw new Error('locate button missing');
 console.log('flow: flow panel + marker OK');
+// moveSlot：拖入 day 满员 → 挤到 cand 首位
+const allP=A.db.projects.filter(function(x){return !x.archived;});
+A.db.daySlots=allP.slice(0,5).map(function(x){return x.uid;});
+A.db.cands=[allP[5].uid];
+const dragUid=allP[6].uid;
+A.slots.moveSlot(dragUid,'day',0);
+if(A.db.daySlots[0]!==dragUid) throw new Error('moveSlot insert failed');
+if(A.db.daySlots.length!==5) throw new Error('day cap broken');
+if(A.db.cands[0]!==allP[4].uid) throw new Error('overflow not pushed to cand first');
+console.log('flow: drag move + overflow OK');
+
 // 导图收起/展开需真实 canvas，改由浏览器验证
 
 

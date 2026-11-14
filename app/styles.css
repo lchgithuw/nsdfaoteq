@@ -634,3 +634,15 @@ textarea{resize:vertical}
 .ghostbtn{background:none!important;color:var(--muted)!important;border:1px solid var(--line)!important;font-size:12px!important;padding:5px!important;width:100%;margin-top:6px;border-radius:5px}
 .ghostbtn:hover{color:var(--accent)!important;border-color:var(--accent)!important}
 .mme{position:relative}
+
+
+/* 左栏拖拽 */
+.candrow{position:relative;user-select:none}
+.candrow.dragging{opacity:.4}
+.candrow .drag{position:absolute;left:-2px;top:8px;font-size:10px;color:#3a4656;cursor:grab}
+.dropzone{min-height:36px;border-radius:6px;transition:background .12s}
+.dropzone.over{background:#141b24;outline:1px dashed #3a4a5e}
+.dropghost{height:2px;background:var(--accent);border-radius:2px;margin:2px 6px}
+.pickbtn{display:block;width:100%;text-align:left;font-size:12px;color:var(--muted);padding:4px 8px;border:0;background:none;cursor:pointer}
+.pickbtn:hover{background:#151b22;color:var(--accent)}
+.newbtn{font-size:12px;color:var(--accent)}

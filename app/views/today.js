@@ -353,11 +353,11 @@ function flowPanel(p){
   h+='</section>';
   return h;
 }
-/* ---------- 今日槽 + 候选 ---------- */
-function isInSlots(uid){ return (App.db.daySlots||[]).indexOf(uid)>=0; }
+/* ---------- 今日槽 + 候选（可拖拽排序） ---------- */
 function slotRow(x,cur){
   var isCur=cur&&x.uid===cur.uid;
-  return '<div class="candrow'+(isCur?' cur':'')+(x.paused?' paused':'')+'">'
+  return '<div class="candrow'+(isCur?' cur':'')+(x.paused?' paused':'')+'" draggable="true" data-uid="'+x.uid+'">'
+    +'<span class="drag">⠿</span>'
     +'<span class="candname" data-act="today.switch" data-id="'+x.uid+'">'+U.esc(x.name)+'</span>'
     +'<span class="candnext">'+U.esc(P.next(x)||'未设置下一步')+'</span>'
     +(isCur?'<span class="tag">当前</span>':'')+'</div>';
@@ -369,16 +369,20 @@ function candList(cur){
   var others=db.projects.filter(function(x){
     return !x.archived&&!App.slots.has(x.uid)&&!App.slots.isCand(x.uid);
   });
-  var h='<aside class="cands">';
-  h+='<div class="candhead">今天在跑<span class="muted">'+slots.length+'/'+App.LIMITS.day+'</span></div>';
-  h+=slots.length?slots.map(function(x){ return slotRow(x,cur); }).join(''):'<div class="muted" style="padding:6px 8px">空。从下面加入。</div>';
-  h+='<div class="candhead">候选<span class="muted">'+cands.length+'/'+App.LIMITS.cand+'</span></div>';
-  h+=cands.length?cands.map(function(x){ return slotRow(x,cur); }).join(''):'<div class="muted" style="padding:6px 8px">空</div>';
+  var h='<aside class="cands" id="candList">';
+  h+='<div class="candhead">今天在跑<span class="muted">'+slots.length+'/'+App.LIMITS.day+' 可拖</span></div>';
+  h+='<div class="dropzone drop-day" data-zone="day">'
+    +(slots.length?slots.map(function(x){ return slotRow(x,cur); }).join(''):'<div class="muted" style="padding:6px 8px">空。从下面拖上来。</div>')
+    +'</div>';
+  h+='<div class="candhead">候选<span class="muted">'+cands.length+'/'+App.LIMITS.cand+' 可拖</span></div>';
+  h+='<div class="dropzone drop-cand" data-zone="cand">'
+    +(cands.length?cands.map(function(x){ return slotRow(x,cur); }).join(''):'<div class="muted" style="padding:6px 8px">空</div>')
+    +'</div>';
   h+='<div class="candhead">全部项目<span class="muted">点击加入候选</span></div>';
   h+='<div class="candpick">'+others.slice(0,40).map(function(x){
-    return '<button data-act="today.cand-add" data-id="'+x.uid+'">'+U.esc(x.name)+'</button>';
+    return '<button type="button" class="pickbtn" data-pick="'+x.uid+'">'+U.esc(x.name)+'</button>';
   }).join('')+'</div>';
-  h+='<div class="cap"><button data-act="proj.new">+ 新项目</button></div>';
+  h+='<div class="cap"><button type="button" class="newbtn">+ 新项目</button></div>';
   h+='</aside>';
   return h;
 }
@@ -417,17 +421,77 @@ V.bind = function(){
   if(host&&App.mindmap&&canvasOk){
     var p=P.current();
     if(p&&p.tree){
-      App.mm=App.mindmap(host,{
-        root:p.tree,
-        currentId:p.treeCur||null,
-        onSelect:function(n){ App.state.mmSel=n.uid; }
-      });
+      App.mm=App.mindmap(host,{ root:p.tree, currentId:p.treeCur||null,
+        onSelect:function(n){ App.state.mmSel=n.uid; } });
       if(p.treeCur) setTimeout(function(){ if(App.mm) App.mm.focusOn(p.treeCur); },120);
     }else if(host){
-      host.innerHTML='<div class="muted" style="padding:20px">'+(p&&p.tree?'（此环境不支持 canvas）':'还没有流程。点「编辑」加第一层。')+'</div>';
+      host.innerHTML='<div class="muted" style="padding:20px">'+(p?'还没有流程。点「编辑导图」加第一层。':'')+'</div>';
     }
   }
+  bindLeftPanel();
 };
+
+/* 左栏：拖拽排序 + 底部按钮 */
+function bindLeftPanel(){
+  var list=U.$('candList');
+  if(!list) return;
+  // 底部两个按钮（事件委托，避免 inline data-act 失效）
+  list.addEventListener('click',function(e){
+    var pick=e.target.closest&&e.target.closest('[data-pick]');
+    if(pick){ App.actions['today.cand-add']({id:pick.getAttribute('data-pick')}); return; }
+    if(e.target.closest&&e.target.closest('.newbtn')){ App.actions['proj.new'](); return; }
+  });
+  var dragUid=null;
+  list.querySelectorAll('.candrow').forEach(function(row){
+    row.addEventListener('dragstart',function(e){
+      dragUid=row.getAttribute('data-uid');
+      e.dataTransfer.effectAllowed='move';
+      try{ e.dataTransfer.setData('text/plain',dragUid); }catch(err){}
+      row.classList.add('dragging');
+    });
+    row.addEventListener('dragend',function(){ row.classList.remove('dragging'); dragUid=null; });
+  });
+  list.querySelectorAll('.dropzone').forEach(function(zone){
+    zone.addEventListener('dragover',function(e){
+      e.preventDefault();
+      e.dataTransfer.dropEffect='move';
+      zone.classList.add('over');
+      // 计算插入位置
+      var rows=Array.prototype.slice.call(zone.querySelectorAll('.candrow:not(.dragging)'));
+      var after=null;
+      for(var i=0;i<rows.length;i++){
+        var r=rows[i].getBoundingClientRect();
+        if(e.clientY<r.top+r.height/2){ after=rows[i]; break; }
+      }
+      var ghost=U.$('dropGhost');
+      if(!ghost){ ghost=document.createElement('div'); ghost.id='dropGhost'; ghost.className='dropghost'; }
+      if(after) zone.insertBefore(ghost,after); else zone.appendChild(ghost);
+    });
+    zone.addEventListener('dragleave',function(e){
+      if(e.target===zone) zone.classList.remove('over');
+    });
+    zone.addEventListener('drop',function(e){
+      e.preventDefault();
+      zone.classList.remove('over');
+      var uid=dragUid||(e.dataTransfer&&e.dataTransfer.getData('text/plain'));
+      var ghost=U.$('dropGhost');
+      var rows=Array.prototype.slice.call(zone.querySelectorAll('.candrow'));
+      var idx=rows.length;
+      if(ghost&&ghost.parentNode){
+        var all=Array.prototype.slice.call(ghost.parentNode.querySelectorAll('.candrow, .dropghost'));
+        idx=all.indexOf(ghost);
+      }
+      if(ghost&&ghost.parentNode) ghost.parentNode.removeChild(ghost);
+      if(!uid) return;
+      App.actions['today.move-slot']({uid:uid, zone:zone.getAttribute('data-zone'), index:idx});
+    });
+  });
+  list.addEventListener('dragend',function(){
+    var g=U.$('dropGhost'); if(g&&g.parentNode) g.parentNode.removeChild(g);
+    list.querySelectorAll('.dropzone').forEach(function(z){ z.classList.remove('over'); });
+  });
+}
+
 
 /* ---------- 推进 / 跳转 ---------- */
 function advanceLeaf(p){
@@ -441,6 +505,11 @@ function advanceLeaf(p){
 App.action('today.slot-add', function(d){
   var r=App.slots.addDay(d.id);
   U.toast(r.msg);
+  App.render();
+});
+App.action('today.move-slot', function(d){
+  var r=App.slots.moveSlot(d.uid,d.zone,parseInt(d.index,10)||0);
+  if(!r.ok) U.toast(r.msg);
   App.render();
 });
 App.action('today.cand-add', function(d){

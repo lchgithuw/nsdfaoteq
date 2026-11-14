@@ -83,6 +83,40 @@ App.slots = {
     App.db.cands=(App.db.cands||[]).filter(function(x){ return x!==id; });
     App.saveNow(); return {ok:true,msg:'已移出候选'};
   },
+  /* 拖拽移动：zone = 'day' | 'cand'，index = 插入位置
+     规则：
+     - 拖入 day 且已满 → day 最后一个被挤到 cand 第一位（若 cand 满，则 cand 最后一个掉出）
+     - 拖入 cand 且已满 → 拒绝（toast）
+  */
+  moveSlot: function(uid, zone, index){
+    var db=App.db;
+    if(!P.byId(uid)) return {ok:false,msg:'项目不存在'};
+    var day=db.daySlots.slice();
+    var cand=db.cands.slice();
+    var fromDay=day.indexOf(uid)>=0, fromCand=cand.indexOf(uid)>=0;
+    if(fromDay) day.splice(day.indexOf(uid),1);
+    if(fromCand) cand.splice(cand.indexOf(uid),1);
+    index=Math.max(0,index|0);
+    if(zone==='day'){
+      if(index>day.length) index=day.length;
+      day.splice(index,0,uid);
+      while(day.length>App.LIMITS.day){
+        var overflow=day.pop();
+        if(overflow===uid){ day.unshift(uid); break; }
+        cand.unshift(overflow);   // 溢出的推到候选第一位
+      }
+      while(cand.length>App.LIMITS.cand) cand.pop();
+    }else{
+      if(fromDay&&cand.length>=App.LIMITS.cand) return {ok:false,msg:'候选已满 ' + App.LIMITS.cand + ' 个'};
+      if(index>cand.length) index=cand.length;
+      cand.splice(index,0,uid);
+      while(cand.length>App.LIMITS.cand) cand.pop();
+    }
+    db.daySlots=day; db.cands=cand;
+    if(db.current&&day.indexOf(db.current)<0) db.current=null;
+    App.saveNow();
+    return {ok:true,msg:'已移动'};
+  },
   setCurrent: function(id){
     var db=App.db;
     if(!P.byId(id)) return {ok:false,msg:'项目不存在'};
