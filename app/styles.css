@@ -708,3 +708,12 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.75);cursor:po
 .stepli.done .steptext{color:var(--muted);text-decoration:line-through}
 .steptext{flex:1;line-height:1.7}
 .addstep{font-size:12px;color:var(--accent)}
+
+
+/* ---------- 触屏 / 手机 ---------- */
+@media (max-width: 640px){
+  .mm-host, .mm-host.form-mm { height: 320px; }   /* 手机上加高一点，方便手势 */
+  .mm-tools button { min-height: 40px; padding: 8px 12px; }
+  .mme-side { position: static; width: auto; margin-top: 12px; max-height: 40vh; }
+  .mme { height: auto; }
+}

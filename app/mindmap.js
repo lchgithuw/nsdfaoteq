@@ -281,6 +281,78 @@ App.mindmap = function(host, opts){
   var ro=null;
   if(window.ResizeObserver){ ro=new ResizeObserver(function(){ resize(); }); ro.observe(stage); }
   window.addEventListener('resize',resize);
+
+  /* ---------- 触屏：单指拖拽 / 双指缩放 / 轻点选中 ---------- */
+  canvas.style.touchAction='none';   // 阻止浏览器接管手势
+  var touch={mode:null,dist:0,cz:1,cx:0,cy:0,last:null,mid:null,moved:false,startTime:0};
+
+  function tdist(t){ var dx=t[0].clientX-t[1].clientX, dy=t[0].clientY-t[1].clientY; return Math.hypot(dx,dy); }
+  function tmid(t){
+    var r=canvas.getBoundingClientRect();
+    return { x:(t[0].clientX+t[1].clientX)/2-r.left, y:(t[0].clientY+t[1].clientY)/2-r.top };
+  }
+
+  canvas.addEventListener('touchstart',function(e){
+    if(e.touches.length===1){
+      touch.mode='pan';
+      touch.last={x:e.touches[0].clientX,y:e.touches[0].clientY};
+      touch.moved=false;
+      touch.startTime=Date.now();
+    }else if(e.touches.length===2){
+      touch.mode='pinch';
+      touch.dist=tdist(e.touches);
+      touch.cz=camera.z;
+      touch.mid=tmid(e.touches);
+      touch.before=s2w(touch.mid.x,touch.mid.y);
+    }
+    e.preventDefault();
+  },{passive:false});
+
+  canvas.addEventListener('touchmove',function(e){
+    if(touch.mode==='pan'&&e.touches.length===1){
+      var t=e.touches[0];
+      var dx=t.clientX-touch.last.x, dy=t.clientY-touch.last.y;
+      if(Math.abs(dx)+Math.abs(dy)>3) touch.moved=true;
+      camera.x-=dx/camera.z;
+      camera.y-=dy/camera.z;
+      touch.last={x:t.clientX,y:t.clientY};
+      draw();
+    }else if(touch.mode==='pinch'&&e.touches.length===2){
+      var d=tdist(e.touches);
+      var k=d/(touch.dist||d);
+      camera.z=Math.max(0.06,Math.min(4,touch.cz*k));
+      var after=s2w(touch.mid.x,touch.mid.y);
+      camera.x+=touch.before.x-after.x;
+      camera.y+=touch.before.y-after.y;
+      draw();
+    }
+    e.preventDefault();
+  },{passive:false});
+
+  canvas.addEventListener('touchend',function(e){
+    if(touch.mode==='pan'&&!touch.moved&&Date.now()-touch.startTime<400){
+      var t=e.changedTouches[0];
+      if(t){
+        var rect=canvas.getBoundingClientRect();
+        var hit=hitTest(t.clientX-rect.left,t.clientY-rect.top);
+        if(hit){
+          if(hit.expander){
+            collapsed[hit.r.n.uid]=!collapsed[hit.r.n.uid];
+            build(); draw();
+          }else{
+            selectedId=hit.r.n.uid;
+            draw();
+            if(opts.onSelect) opts.onSelect(hit.r.n);
+          }
+        }
+      }
+    }
+    if(e.touches.length===0){ touch.mode=null; }
+    e.preventDefault();
+  },{passive:false});
+
+  canvas.addEventListener('touchcancel',function(){ touch.mode=null; });
+
   setTimeout(function(){ resize(); fit(); },30);
 
   function walkBranch(n,fn){ fn(n); kids(n).forEach(function(k){ walkBranch(k,fn); }); }
