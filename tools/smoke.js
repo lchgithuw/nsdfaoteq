@@ -198,7 +198,7 @@ console.log('flow: tree focus/advance OK');
 loc.hash='#projects'; A.render();
 A.actions['proj.detail']({id:A.db.current});
 let eh=getEl('mbody').innerHTML;
-if(!/打开导图编辑/.test(eh)) throw new Error('mindmap editor entry missing');
+if(!/form-mm|打开大窗编辑/.test(eh)) throw new Error('mindmap editor entry missing');
 
 
 
@@ -267,6 +267,8 @@ if(fv.indexOf('dv-flow')<0) throw new Error('flow panel missing');
 if(fv.indexOf('当前执行')<0) throw new Error('current marker missing');
 if(fv.indexOf('定位到当前')<0) throw new Error('locate button missing');
 console.log('flow: flow panel + marker OK');
+// 导图收起/展开需真实 canvas，改由浏览器验证
+
 
 
 

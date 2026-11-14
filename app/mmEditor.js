@@ -22,8 +22,6 @@ App.mmEditor = {
       +'<div class="mme-bar">'
       +'<button data-mme="add">+ 子主题</button>'
       +'<button data-mme="del">删除</button>'
-      +'<button data-mme="fold">递归收起</button>'
-      +'<button data-mme="unfold">递归展开</button>'
       +'<button data-mme="undo">撤销</button>'
       +'<button data-mme="fit">适配画布</button>'
       +'</div>'
@@ -46,7 +44,7 @@ App.mmEditor = {
     inst=App.mindmap(host,{
       root:p.tree,
       currentId:p.treeCur||null,
-      onSelect:function(n){ sel=n; renderSide(); }
+      onSelect:function(n){ sel=n; var se=U.$('mmeSide'); if(se) se.classList.remove('hidden'); renderSide(); }
     });
 
     function find(uid){ var hit=null; (function w(n){ if(!n) return; if(n.uid===uid) hit=n; (n.items||[]).forEach(w); })(p.tree); return hit; }
@@ -61,7 +59,12 @@ App.mmEditor = {
         +'<textarea id="mmeT" rows="2" placeholder="节点文字">'+U.esc(n.t||'')+'</textarea>'
         +'<textarea id="mmeD" rows="3" placeholder="补充说明（会显示在节点下方）">'+U.esc(n.d||'')+'</textarea>'
         +'<div class="ms-meta">子节点 '+(n.items||[]).length+' 个</div>'
-        +'<button data-mme="save">保存修改</button>';
+        +'<button data-mme="save">保存修改</button>'
+        +'<div class="ms-row">'
+        +'<button data-mme="foldSel" class="ghostbtn">收起分支</button>'
+        +'<button data-mme="unfoldSel" class="ghostbtn">展开分支</button>'
+        +'</div>'
+        +'<button data-mme="close" class="ghostbtn">关闭面板</button>';
     }
 
     document.querySelector('.mme').addEventListener('click',function(e){
@@ -105,12 +108,18 @@ App.mmEditor = {
         return;
       }
       if(act==='fit'){ inst.fit(); return; }
-      if(act==='fold'||act==='unfold'){
-        var target=sel?find(sel.uid):p.tree;
-        (function w(n){ if(act==='fold') n.__fold=true; (n.items||[]).forEach(w); })(target);
-        App.saveNow();
-        inst.refresh(p.tree);
-        U.toast(act==='fold'?'已收起分支（数据未删，仅显示）':'已展开分支');
+      if(act==='foldSel'||act==='unfoldSel'){
+        if(!sel){ U.toast('先选一个节点'); return; }
+        if(act==='foldSel') inst.collapseBranch(sel.uid);
+        else inst.expandBranch(sel.uid);
+        U.toast(act==='foldSel'?'已收起该分支':'已展开该分支');
+        return;
+      }
+      if(act==='close'){
+        sel=null;
+        var s2=U.$('mmeSide');
+        if(s2) s2.classList.add('hidden');
+        return;
       }
     });
   }

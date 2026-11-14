@@ -622,3 +622,15 @@ textarea{resize:vertical}
 .ms-title{font-size:12px;color:var(--accent);font-weight:700;margin-bottom:8px}
 .ms-meta{font-size:11px;color:var(--dim);margin:4px 0 8px}
 .mme-side button{width:100%;font-size:12px;color:#14100a;background:var(--accent);border-radius:5px;padding:6px}
+
+
+/* 表单内嵌导图 */
+.mmtree-box{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mm-host.form-mm{height:360px;position:relative}
+.mme-side.hidden{display:none}
+.mme-side{max-height:60vh;overflow:auto}
+.ms-row{display:flex;gap:8px;margin:8px 0}
+.ms-row button{flex:1}
+.ghostbtn{background:none!important;color:var(--muted)!important;border:1px solid var(--line)!important;font-size:12px!important;padding:5px!important;width:100%;margin-top:6px;border-radius:5px}
+.ghostbtn:hover{color:var(--accent)!important;border-color:var(--accent)!important}
+.mme{position:relative}

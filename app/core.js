@@ -351,9 +351,13 @@ App.form = {
         var cur=v||{t:'',d:'',cur:0,items:[]};
         var cnt=0; (function w(n){ cnt++; (n.items||[]).forEach(w); })(cur);
         return '<div class="field"><span>'+U.esc(f.label)+'</span>'
-          +'<div class="mmtree-box" data-k="'+f.k+'">'
-          +'<div class="mmtree-info">当前 '+cnt+' 个节点 · 在导图里点节点编辑文字，加子主题、删除、撤销</div>'
-          +'<button type="button" class="open-mm" data-act="mm-open" data-k="'+f.k+'">打开导图编辑</button>'
+          +'<div class="mmtree-box">'
+          +'<div class="mm-tools">'
+          +'<button type="button" data-act="mm-open" data-k="'+f.k+'">打开大窗编辑</button>'
+          +'<button type="button" data-act="mm-fit-form" data-k="'+f.k+'">适应窗口</button>'
+          +'<span class="muted" style="font-size:12px">'+cnt+' 个节点</span>'
+          +'</div>'
+          +'<div class="mm-host form-mm" id="formmm_'+f.k+'" data-k="'+f.k+'"></div>'
           +'</div></div>';
       }
       if(f.type==='tree'){
@@ -411,6 +415,7 @@ App.form = {
         cb(o);
       }
     });
+    setTimeout(function(){ if(App.form.mountMM) App.form.mountMM(); },40);
   },
   stageAction: function(btn){
     var act=btn.getAttribute('data-stage-act');
@@ -502,6 +507,10 @@ App.help = {
   }
 };
 
+App.action('mm-fit-form', function(d){
+  var k=d.k||'tree';
+  if(App.formMM&&App.formMM[k]) App.formMM[k].fit();
+});
 App.action('mm-open', function(d){
   var v=App.form._values&&App.form._values[d.k];
   App.mmEditor.openDraft(v||{uid:U.uid('n'),t:'流程',d:'',cur:0,items:[]}, function(newTree){
@@ -509,6 +518,19 @@ App.action('mm-open', function(d){
     App.form.refresh&&App.form.refresh();
   });
 });
+
+App.form.mountMM=function(){
+  var box=document.querySelector('.form-mm');
+  if(!box||!App.mindmap) return;
+  var k=box.getAttribute('data-k')||'tree';
+  var tree=(App._mmDraft||App.form._values[k]||{uid:U.uid('n'),t:'流程',d:'',cur:0,items:[]});
+  App.formMM=App.formMM||{};
+  App.formMM[k]=App.mindmap(box,{
+    root:tree,
+    currentId:null,
+    onSelect:function(n){ /* 选中即可用 mm-edit-node 编辑 */ }
+  });
+};
 
 App.ready = true;
 })();

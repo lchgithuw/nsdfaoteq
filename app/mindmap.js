@@ -231,8 +231,14 @@ App.mindmap = function(host, opts){
 
   canvas.addEventListener('wheel',function(e){
     e.preventDefault();
-    var k=e.deltaY<0?1.1:0.9;
-    camera.z=Math.max(0.15,Math.min(3,camera.z*k));
+    var rect=canvas.getBoundingClientRect();
+    var sx=e.clientX-rect.left, sy=e.clientY-rect.top;
+    var before=s2w(sx,sy);
+    var factor=Math.exp(-e.deltaY*0.0012);
+    camera.z=Math.max(0.06,Math.min(4,camera.z*factor));
+    var after=s2w(sx,sy);
+    camera.x+=before.x-after.x;
+    camera.y+=before.y-after.y;
     draw();
   },{passive:false});
 
@@ -270,7 +276,31 @@ App.mindmap = function(host, opts){
   window.addEventListener('resize',resize);
   setTimeout(function(){ resize(); fit(); },30);
 
+  function walkBranch(n,fn){ fn(n); kids(n).forEach(function(k){ walkBranch(k,fn); }); }
+  function collapseBranch(uid){
+    var target=uid?findNode(uid):null;
+    if(!target) return false;
+    var has=false;
+    walkBranch(target,function(n){ if(kids(n).length){ collapsed[n.uid]=true; has=true; } });
+    build(); draw();
+    return has;
+  }
+  function expandBranch(uid){
+    var target=uid?findNode(uid):null;
+    if(!target) return false;
+    walkBranch(target,function(n){ delete collapsed[n.uid]; });
+    build(); draw();
+    return true;
+  }
+  function findNode(uid){
+    var hit=null;
+    (function w(n){ if(!n) return; if(n.uid===uid) hit=n; kids(n).forEach(w); })(root);
+    return hit;
+  }
   return {
+    collapseBranch:collapseBranch,
+    expandBranch:expandBranch,
+    isCollapsed:function(uid){ return !!collapsed[uid]; },
     refresh:function(newRoot,nowCurrent){ if(newRoot) root=newRoot; if(nowCurrent!==undefined) currentId=nowCurrent; build(); draw(); },
     fit:fit,
     focusOn:focusOn,
