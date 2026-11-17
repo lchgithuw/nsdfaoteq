@@ -4,7 +4,7 @@ var App = window.App = window.App || {};
 App.views = {};
 App.actions = {};
 /* ================= 版本控制 ================= */
-App.APP_VERSION = '6.0.0-readonly-export';
+App.APP_VERSION = '6.1.0-rw';
 /* 存储 key 设计（新旧隔离，互不覆盖）：
    - LEGACY_KEYS: 旧版数据，只读，绝不写入
    - LS_NEW:      新版数据（v6），读写用这个
@@ -13,7 +13,7 @@ App.APP_VERSION = '6.0.0-readonly-export';
 App.LEGACY_KEYS = ['brensheng.v5','lifeos.v3'];
 App.LS = 'brensheng.v6';          // 新字段：v6
 App.MODE_KEY = '__brensheng_mode_v6';
-App.MODE = 'export';              // 默认只读导出；正常运行时由 main.js 置为 rw
+App.MODE = 'rw';                  // 默认正常读写（新字段 v6）；旧字段只读
 App._loadSource = '新数据';
 App.LIMITS = { day:5, cand:10 };
 App.OLD = 'lifeos.v3';
@@ -220,8 +220,10 @@ App.save = function(){
   saveT=setTimeout(App.saveNow,200);
 };
 App.migrate = function(d){
+  if(d.v==null) d.v=5;   // 记录来源版本号
+  var _fromVersion=d.v; d.v=6;   // 统一升级到 v6 结构
+  d._fromVersion=_fromVersion;
   if(!d||typeof d!=='object') throw new Error('数据格式不对');
-  d.v=5;
   d.profile=d.profile||{stage:'',theme:'',start:U.todayKey()};
   d.profile.lifeGoal=d.profile.lifeGoal||'';
   d.goalTree=d.goalTree||{};
@@ -309,6 +311,7 @@ App.fresh = function(){
   return App.migrate(d);
 };
 /* 读取：localStorage → IndexedDB 镜像 → 旧版 → 全新；异步回调 cb(db) */
+App._legacyHintShown=false;
 App.load = function(cb){
   function tryKey(k){
     try{
@@ -318,13 +321,10 @@ App.load = function(cb){
     return null;
   }
   function fromLS(){
-    // 只读导出模式：优先新 key，其次旧 key（只读，不写回）
-    var keys=(App.MODE==='export')?[App.LS].concat(App.LEGACY_KEYS):[App.LS];
-    for(var i=0;i<keys.length;i++){
-      var d=tryKey(keys[i]);
-      if(d) return d;
-    }
-    if(App.MODE!=='export'){
+    // 正常读写模式：只读新 key（v6），绝不读旧 key 写回
+    var d=tryKey(App.LS);
+    if(d) return d;
+    if(App.MODE==='export'){
       for(var j=0;j<App.LEGACY_KEYS.length;j++){
         var d2=tryKey(App.LEGACY_KEYS[j]);
         if(d2) return d2;
@@ -355,7 +355,11 @@ App.load = function(cb){
   fromIDB(function(idb){
     if(idb){ App.db=idb; U.toast('已从本机缓存恢复数据'); if(cb) cb(idb); return; }
     App.db=App.fresh();
-    App._loadSource='空数据（未找到旧数据）';
+    App._loadSource='空数据（未找到 v6 数据）';
+    // 有旧 key 时提示可导入，但不自动读取/写入
+    var hasLegacy=false;
+    try{ hasLegacy=App.LEGACY_KEYS.some(function(k){ return !!localStorage.getItem(k); }); }catch(e){}
+    App._legacyAvailable=hasLegacy;
     if(cb) cb(App.db);
   });
 };

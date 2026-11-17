@@ -324,6 +324,11 @@ const ret=A.saveNow();
 if(A._storageOK===undefined) throw new Error('storageOK not set');
 A.MODE=bakMode||'rw';
 console.log('flow: readonly guard OK');
+// migrate 升级版本号
+const mt=A.migrate({v:5,projects:[],profile:{},plans:{week:[],day:[]},review:{weeks:{}}});
+if(mt.v!==6) throw new Error('migrate did not set v6');
+console.log('flow: migrate v6 OK');
+
 
 
 
@@ -338,7 +343,7 @@ console.log('flow: readonly guard OK');
 const exp=path.join(process.env.USERPROFILE||'C:/Users/龙猫','Downloads','lifeos-2026-11-08.json');
 if(fs.existsSync(exp)){
   const m=A.migrate(JSON.parse(fs.readFileSync(exp,'utf8')));
-  if(m.v!==5||m.projects.length<80) throw new Error('migrate failed');
+  if(m.v!==6||m.projects.length<80) throw new Error('migrate failed');
 if(!m.projects[0].tree) throw new Error('tree migrate failed');
   console.log('migrate export: projects='+m.projects.length);
 }

@@ -8,7 +8,8 @@ function bytes(){
   try{ return new Blob([JSON.stringify(App.db)]).size; }catch(e){ return 0; }
 }
 function modeBanner(){
-  if(App.MODE!=='export') return '<div class="modebar rw">读写模式 · 使用新字段 '+App.LS+'（'+App.APP_VERSION+'）<button data-act="data.set-rw">保持读写</button></div>';
+  if(App.MODE!=='export') return '<div class="modebar rw">✅ 正常读写模式 · 写入 <b>'+App.LS+'</b>（'+App.APP_VERSION+'）· 旧字段 <b>'+App.LEGACY_KEYS.join(' / ')+'</b> 只读不动'
+    +'<br><span class="muted">新装/换机恢复数据：点下面「导入 JSON」选手机导出的文件。</span></div>';
   return '<div class="modebar ro">🔒 <b>只读导出模式</b> · 正在读取「'+U.esc(App._loadSource)+'」· <b>不会修改任何旧数据</b>'
     +'<br><span class="muted">先把当前数据导出成 JSON 备份，再点右边切换读写。</span>'
     +'<button data-act="data.set-rw">已导出，切换到读写</button></div>';
@@ -19,7 +20,7 @@ V.render = function(){
   return '<div class="pagehead"><h2>数据</h2></div>'+modeBanner()
     +'<section class="sect"><h3>备份 / 迁移</h3>'
     +'<div class="cap"><button data-act="data.export">导出 JSON</button>'
-    +'<button data-act="data.import">导入 JSON</button>'
+    +'<button data-act="data.import"><b>导入 JSON（恢复数据）</b></button>'
     +'<button data-act="data.suggest">导入建议包</button>'
     +'<button data-act="data.demo">导入示例：接受采访</button>'
     +'<button data-act="data.migrate">从旧版 lifeos.v3 迁移</button></div>'
@@ -93,10 +94,16 @@ App.action('data.import', function(){
     var r=new FileReader();
     r.onload=function(){
       try{
-        App.db=App.migrate(JSON.parse(r.result));
-        if(!App.db.current) App.db.current=(App.db.active&&App.db.active[0])||null;
-        App.saveNow(); U.toast('导入成功，刷新中…');
-        setTimeout(function(){ location.reload(); },400);
+        var raw=JSON.parse(r.result);
+        var cnt=(raw.projects||[]).length;
+        if(!confirm('导入 '+f.name+'\n\n项目 '+cnt+' 个\n\n将写入新字段 '+App.LS+'，不会改动旧字段 '+App.LEGACY_KEYS.join(' / ')+'。\n\n继续？')) return;
+        App.db=App.migrate(raw);
+        if(!App.db.current) App.db.current=(App.db.daySlots&&App.db.daySlots[0])||null;
+        App.MODE='rw';
+        try{ localStorage.setItem('__brensheng_mode_v6','rw'); }catch(e){}
+        App.saveNow();
+        U.toast('导入成功：'+cnt+' 个项目，已写入 '+App.LS);
+        setTimeout(function(){ location.reload(); },500);
       }catch(err){ alert('导入失败：'+err.message); }
     };
     r.readAsText(f);

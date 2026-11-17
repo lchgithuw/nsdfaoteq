@@ -3,7 +3,7 @@
 var App = window.App;
 var U = App.util;
 
-App.MODE = (localStorage.getItem('__brensheng_mode_v6')==='rw') ? 'rw' : 'export';
+App.MODE = 'rw';   // v6.1 起默认读写（新字段），旧字段 brensheng.v5 / lifeos.v3 只读
 App.load(function(){
   if(!location.hash) location.hash='#today';
   App.render();
