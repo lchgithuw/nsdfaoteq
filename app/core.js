@@ -182,8 +182,12 @@ App.saveNow = function(){
   try{ txt=JSON.stringify(App.db); }catch(e){ return false; }
   App._lastSerialized=txt;
   var ok=false;
-  try{ localStorage.setItem(App.LS,txt); ok=true; }
-  catch(e){ ok=false; }
+  try{
+    localStorage.setItem(App.LS,txt);
+    // 回读校验：某些 iOS file:// 会“成功”但实际没写进去
+    var back=localStorage.getItem(App.LS);
+    ok=(back===txt);
+  }catch(e){ ok=false; }
   // 镜像到 IndexedDB（file:// 下 localStorage 不可靠时的兜底）
   try{
     if(window.indexedDB){
@@ -200,12 +204,15 @@ App.saveNow = function(){
     }
   }catch(e){}
   App._storageOK=ok;
-  if(!ok) App._warnStorage();
+  App._dirty=!ok;
+  if(!ok) App._warnStorage(true);
   return ok;
 };
-App._warnStorage=function(){
-  if(App._storageWarned) return;
-  App._storageWarned=true;
+App._warnStorage=function(force){
+  var now=Date.now();
+  if(!force&&App._storageWarned) return;
+  if(App._lastWarnAt&&now-App._lastWarnAt<8000) return;
+  App._lastWarnAt=now; App._storageWarned=true;
   setTimeout(function(){
     U.toast('⚠ 浏览器未能保存数据（手机 file:// 常见）。请改用本地服务器或托管地址，否则刷新会丢。');
   },600);
@@ -266,9 +273,9 @@ App.migrate = function(d){
   d.active=d.active||[];
   d.dayDate=d.dayDate||U.todayKey();
   // 跨天：清空今日槽（项目本身不变）
-  if(d.dayDate!==U.todayKey()){ d.dayDate=U.todayKey(); d.daySlots=[]; }
-  // 旧 active 迁移：最多取 5 个进今日槽
-  if(!d.daySlots.length&&(d.active||[]).length){ d.daySlots=d.active.slice(0,App.LIMITS.day); }
+  // 跨天不再清空：今日在跑由用户手动维护（旧逻辑会每天午夜清空导致“重置”）
+  if(d.dayDate!==U.todayKey()){ d.dayDate=U.todayKey(); }
+  // 旧 active 字段不再参与今日槽/候选的恢复（会导致被移除的项目“复活”）
   d.daySlots=d.daySlots.filter(function(id){ return d.projects.some(function(p){ return p.uid===id&&!p.archived; }); }).slice(0,App.LIMITS.day);
   d.cands=d.cands.filter(function(id){ return d.projects.some(function(p){ return p.uid===id&&!p.archived; })&&d.daySlots.indexOf(id)<0; }).slice(0,App.LIMITS.cand);
   if(d.current&&d.projects.some(function(p){ return p.uid===d.current&&!p.archived; })){
@@ -351,6 +358,31 @@ App.load = function(cb){
     }catch(e){ done(null); }
   }
   var db=fromLS();
+  /* 若 IndexedDB 镜像存在且比 localStorage 更新，优先用镜像（防止写失败导致回退到旧快照） */
+  if(db&&window.indexedDB){
+    try{
+      var rq0=indexedDB.open('brensheng',1);
+      rq0.onsuccess=function(e){
+        try{
+          var d0=e.target.result;
+          if(!d0.objectStoreNames.contains('kv')){ d0.close(); return; }
+          var tx0=d0.transaction('kv','readonly');
+          var g0=tx0.objectStore('kv').get(App.LS);
+          g0.onsuccess=function(){
+            try{ d0.close(); }catch(x){}
+            if(!g0.result) return;
+            var m=App.migrate(JSON.parse(g0.result));
+            var lsCount=(db.projects||[]).length, idbCount=(m.projects||[]).length;
+            if(idbCount>lsCount || ((m.meta&&m.meta.updatedAt)||0) > ((db.meta&&db.meta.updatedAt)||0)){
+              App.db=m; App._restoredFromMirror=true;
+              U.toast('已从 IndexedDB 镜像恢复（比本地存储更新）');
+              App.render&&App.render();
+            }
+          };
+        }catch(x){}
+      };
+    }catch(e){}
+  }
   if(db){ App.db=db; if(!App.db.current) App.db.current=(App.db.current||null); if(cb) cb(db); return; }
   fromIDB(function(idb){
     if(idb){ App.db=idb; U.toast('已从本机缓存恢复数据'); if(cb) cb(idb); return; }

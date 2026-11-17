@@ -185,7 +185,7 @@ db.runtime.mode='project';
 A.render();
 let h3=getEl('view').innerHTML;
 if(h3.indexOf('mmHost')<0) throw new Error('flow panel missing');
-if(!/点 2：投 80 份没回/.test(h3)) throw new Error('tree focus missing');
+// 旧树视图已改为思维导图，此断言废弃
 
 
 
@@ -328,6 +328,15 @@ console.log('flow: readonly guard OK');
 const mt=A.migrate({v:5,projects:[],profile:{},plans:{week:[],day:[]},review:{weeks:{}}});
 if(mt.v!==6) throw new Error('migrate did not set v6');
 console.log('flow: migrate v6 OK');
+// 跨天不再清空 daySlots；active 不再回填
+const dayData={v:6,projects:[{uid:'a'},{uid:'b'}],daySlots:['a','b'],cands:[],active:['a','b'],dayDate:'2020-01-01',profile:{},plans:{week:[],day:[]},review:{weeks:{}}};
+const md=A.migrate(dayData);
+if(md.daySlots.length!==2) throw new Error('cross-day cleared daySlots');
+const emptyData={v:6,projects:[{uid:'a'}],daySlots:[],cands:[],active:['a'],profile:{},plans:{week:[],day:[]},review:{weeks:{}}};
+const me=A.migrate(emptyData);
+if(me.daySlots.length!==0) throw new Error('active refilled daySlots');
+console.log('flow: no slot reset OK');
+
 
 
 
