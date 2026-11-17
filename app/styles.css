@@ -726,3 +726,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.75);cursor:po
 .modebar.rw{background:#0f2218;border:1px solid #1e5a3a;color:#9fe0bd}
 .modebar button{margin-left:12px;font-size:13px;padding:5px 12px;border-radius:6px;border:1px solid currentColor;color:inherit;background:transparent;cursor:pointer}
 .modebar button:hover{background:rgba(255,255,255,.08)}
+
+
+.importbox p{margin:8px 0;font-size:14px;line-height:1.7}
+.importbox b{color:var(--accent)}

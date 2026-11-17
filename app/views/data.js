@@ -80,31 +80,63 @@ App.action('data.export', function(){
     +'<textarea id="exportText" rows="16" readonly>'+U.esc(txt)+'</textarea>';
   App.modal.open({title:'导出 JSON（手动保存）',body:h});
 });
+App.action('data.export-text', function(){
+  var txt=JSON.stringify(App.db,null,1);
+  App.modal.open({title:'JSON 文本（长按全选复制）',body:
+    '<div class="cap"><button data-act="data.copy-json">复制全部</button></div>'
+    +'<textarea id="exportText" rows="16" readonly style="font-size:11px">'+U.esc(txt)+'</textarea>'});
+});
 App.action('data.copy-json', function(){
   var el=U.$('exportText'); if(!el) return;
   el.focus(); el.select();
   try{ document.execCommand('copy'); U.toast('已复制'); }
   catch(e){ U.toast('请长按文本框全选复制'); }
 });
+/* 导入：先解析并展示确认面板（不用 confirm，iOS 上更稳），确认后才写入 */
+var pendingImport=null;
 App.action('data.import', function(){
   var inp=document.createElement('input');
   inp.type='file'; inp.accept='.json,application/json';
+  inp.style.position='fixed'; inp.style.left='-9999px';
+  document.body.appendChild(inp);
   inp.onchange=function(){
-    var f=inp.files[0]; if(!f) return;
+    var f=inp.files&&inp.files[0];
+    try{ document.body.removeChild(inp); }catch(e){}
+    if(!f){ U.toast('没有选择文件'); return; }
     var r=new FileReader();
+    r.onerror=function(){ alert('读取文件失败'); };
     r.onload=function(){
-      try{
-        var raw=JSON.parse(r.result);
-        var cnt=(raw.projects||[]).length;
-        if(!confirm('导入 '+f.name+'\n\n项目 '+cnt+' 个\n\n将写入新字段 '+App.LS+'，不会改动旧字段 '+App.LEGACY_KEYS.join(' / ')+'。\n\n继续？')) return;
-        App.db=App.migrate(raw);
-        if(!App.db.current) App.db.current=(App.db.daySlots&&App.db.daySlots[0])||null;
-        App.MODE='rw';
-        try{ localStorage.setItem('__brensheng_mode_v6','rw'); }catch(e){}
-        App.saveNow();
-        U.toast('导入成功：'+cnt+' 个项目，已写入 '+App.LS);
-        setTimeout(function(){ location.reload(); },500);
-      }catch(err){ alert('导入失败：'+err.message); }
+      var raw=null, errMsg='';
+      try{ raw=JSON.parse(r.result); }
+      catch(e){ errMsg=e.message; }
+      if(!raw){
+        App.modal.open({title:'导入失败',body:'<p>JSON 解析失败：'+U.esc(errMsg)+'</p><p class="muted">确认选择的是导出的 .json 文件。</p>'});
+        return;
+      }
+      var cnt=(raw.projects||[]).length;
+      pendingImport=raw;
+      var h='<div class="importbox">'
+        +'<p>文件：<b>'+U.esc(f.name)+'</b></p>'
+        +'<p>包含 <b>'+cnt+'</b> 个项目</p>'
+        +'<p>将写入新字段 <b>'+App.LS+'</b></p>'
+        +'<p class="muted">旧字段 '+App.LEGACY_KEYS.join(' / ')+' 只读，不会被改动。</p>'
+        +'</div>';
+      App.modal.open({
+        title:'确认导入',
+        body:h,
+        saveText:'确认导入',
+        onSave:function(){
+          try{
+            App.db=App.migrate(pendingImport);
+            if(!App.db.current) App.db.current=(App.db.daySlots&&App.db.daySlots[0])||null;
+            App.MODE='rw';
+            try{ localStorage.setItem('__brensheng_mode_v6','rw'); }catch(e){}
+            var ok=App.saveNow();
+            U.toast(ok?('导入成功：'+cnt+' 个项目'):'数据已载入，但浏览器拒绝保存（请改用 http 地址）');
+            setTimeout(function(){ location.reload(); },ok?500:1200);
+          }catch(err){ alert('导入失败：'+err.message); }
+        }
+      });
     };
     r.readAsText(f);
   };
