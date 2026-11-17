@@ -3,7 +3,10 @@
 var App = window.App;
 var U = App.util;
 
-App.load();
+App.load(function(){
+  if(!location.hash) location.hash='#today';
+  App.render();
+});
 
 document.addEventListener('click', function(e){
   var st=e.target.closest('[data-stage-act]');
@@ -56,7 +59,5 @@ document.addEventListener('keydown', function(e){
 
 setInterval(function(){ App.runtime.tick(); },1000);
 
-if(!location.hash) location.hash='#today';
-App.render();
 window.__APP=App;
 })();

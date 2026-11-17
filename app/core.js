@@ -159,8 +159,45 @@ P.mind = function(id){ return (App.db.mindsets||[]).filter(function(m){ return m
 
 /* ---------- 存储 ---------- */
 var saveT=null;
+App._lastSerialized=null;
+App._storageOK=true;
 App.saveNow = function(){
-  try{ localStorage.setItem(App.LS,JSON.stringify(App.db)); }catch(e){}
+  var txt;
+  try{ txt=JSON.stringify(App.db); }catch(e){ return false; }
+  App._lastSerialized=txt;
+  var ok=false;
+  try{ localStorage.setItem(App.LS,txt); ok=true; }
+  catch(e){ ok=false; }
+  // 镜像到 IndexedDB（file:// 下 localStorage 不可靠时的兜底）
+  try{
+    if(window.indexedDB){
+      var rq=indexedDB.open('brensheng',1);
+      rq.onupgradeneeded=function(e){ try{ e.target.result.createObjectStore('kv'); }catch(x){} };
+      rq.onsuccess=function(e){
+        try{
+          var db=e.target.result;
+          var tx=db.transaction('kv','readwrite');
+          tx.objectStore('kv').put(txt,App.LS);
+          tx.oncomplete=function(){ try{ db.close(); }catch(x){} };
+        }catch(x){}
+      };
+    }
+  }catch(e){}
+  App._storageOK=ok;
+  if(!ok) App._warnStorage();
+  return ok;
+};
+App._warnStorage=function(){
+  if(App._storageWarned) return;
+  App._storageWarned=true;
+  setTimeout(function(){
+    U.toast('⚠ 浏览器未能保存数据（手机 file:// 常见）。请改用本地服务器或托管地址，否则刷新会丢。');
+  },600);
+};
+App.storageProbe=function(){
+  var k='__probe_'+Date.now();
+  try{ localStorage.setItem(k,'1'); var v=localStorage.getItem(k); localStorage.removeItem(k); return v==='1'; }
+  catch(e){ return false; }
 };
 App.save = function(){
   clearTimeout(saveT);
@@ -255,15 +292,39 @@ App.fresh = function(){
   });
   return App.migrate(d);
 };
-App.load = function(){
-  var db=null;
-  try{ var raw=localStorage.getItem(App.LS); if(raw) db=App.migrate(JSON.parse(raw)); }catch(e){}
-  if(!db){
-    try{ var old=localStorage.getItem(App.OLD); if(old) db=App.migrate(JSON.parse(old)); }catch(e){}
+/* 读取：localStorage → IndexedDB 镜像 → 旧版 → 全新；异步回调 cb(db) */
+App.load = function(cb){
+  function fromLS(){
+    try{ var raw=localStorage.getItem(App.LS); if(raw) return App.migrate(JSON.parse(raw)); }catch(e){}
+    return null;
   }
-  if(!db) db=App.fresh();
-  App.db=db;
-  if(!App.db.current) App.db.current=(App.db.active&&App.db.active[0])||null;
+  function fromIDB(done){
+    if(!window.indexedDB) return done(null);
+    try{
+      var rq=indexedDB.open('brensheng',1);
+      rq.onupgradeneeded=function(e){ try{ e.target.result.createObjectStore('kv'); }catch(x){} };
+      rq.onerror=function(){ done(null); };
+      rq.onsuccess=function(e){
+        try{
+          var db=e.target.result;
+          if(!db.objectStoreNames.contains('kv')){ db.close(); return done(null); }
+          var tx=db.transaction('kv','readonly');
+          var g=tx.objectStore('kv').get(App.LS);
+          g.onsuccess=function(){ try{ db.close(); }catch(x){} done(g.result?App.migrate(JSON.parse(g.result)):null); };
+          g.onerror=function(){ done(null); };
+        }catch(x){ done(null); }
+      };
+    }catch(e){ done(null); }
+  }
+  var db=fromLS();
+  if(db){ App.db=db; if(!App.db.current) App.db.current=(App.db.current||null); if(cb) cb(db); return; }
+  fromIDB(function(idb){
+    if(idb){ App.db=idb; U.toast('已从本机缓存恢复数据'); if(cb) cb(idb); return; }
+    var old=null;
+    try{ var raw=localStorage.getItem(App.OLD); if(raw) old=App.migrate(JSON.parse(raw)); }catch(e){}
+    App.db=old||App.fresh();
+    if(cb) cb(App.db);
+  });
 };
 
 /* ---------- 路由 / 渲染 ---------- */

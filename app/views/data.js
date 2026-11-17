@@ -32,12 +32,43 @@ V.render = function(){
 };
 
 App.action('data.export', function(){
-  var blob=new Blob([JSON.stringify(App.db,null,1)],{type:'application/json'});
-  var a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='brensheng-'+U.todayKey()+'.json';
-  document.body.appendChild(a); a.click();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  var name='brensheng-'+U.todayKey()+'.json';
+  var txt=JSON.stringify(App.db,null,1);
+  var blob=null;
+  try{ blob=new Blob([txt],{type:'application/json'}); }catch(e){}
+  // 1) 原生分享（手机最可靠：可存到「文件」/发微信）
+  if(blob&&navigator.canShare&&window.File){
+    try{
+      var file=new File([blob],name,{type:'application/json'});
+      if(navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:name}).then(function(){ U.toast('已分享'); }).catch(function(){ });
+        return;
+      }
+    }catch(e){}
+  }
+  // 2) 桌面/安卓下载
+  if(blob){
+    try{
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
+      return;
+    }catch(e){}
+  }
+  // 3) file:// 或 iOS 不支持下载时的兜底：显示可复制/长按保存的文本
+  var h='<div class="muted" style="margin-bottom:8px">当前环境不支持直接下载（常见于手机 file://）。'
+    +'请长按下面文字全选复制，粘贴保存成 <b>'+name+'</b>；或点「复制」。</div>'
+    +'<div class="cap"><button data-act="data.copy-json">复制全部</button></div>'
+    +'<textarea id="exportText" rows="16" readonly>'+U.esc(txt)+'</textarea>';
+  App.modal.open({title:'导出 JSON（手动保存）',body:h});
+});
+App.action('data.copy-json', function(){
+  var el=U.$('exportText'); if(!el) return;
+  el.focus(); el.select();
+  try{ document.execCommand('copy'); U.toast('已复制'); }
+  catch(e){ U.toast('请长按文本框全选复制'); }
 });
 App.action('data.import', function(){
   var inp=document.createElement('input');
