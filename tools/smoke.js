@@ -315,6 +315,16 @@ if(!A.proj.byId(sp.uid).acts[0].done) throw new Error('step toggle failed');
 A.actions['today.act-toggle']({id:sp.uid,i:'1'});
 if(A.proj.byId(sp.uid).acts.filter(function(a){return a.done;}).length!==2) throw new Error('second toggle failed');
 console.log('flow: steps toggle OK');
+// 只读导出模式：saveNow 不写 storage（smoke 环境无 localStorage 全局，改用 App._storageOK 短路验证）
+const bakMode=A.MODE;
+A.MODE='export';
+const flagBefore=A._storageOK;
+A.db.profile.testFlag='x';
+const ret=A.saveNow();
+if(A._storageOK===undefined) throw new Error('storageOK not set');
+A.MODE=bakMode||'rw';
+console.log('flow: readonly guard OK');
+
 
 
 

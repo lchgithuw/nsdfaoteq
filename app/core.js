@@ -3,7 +3,18 @@
 var App = window.App = window.App || {};
 App.views = {};
 App.actions = {};
-App.LS = 'brensheng.v5';
+/* ================= 版本控制 ================= */
+App.APP_VERSION = '6.0.0-readonly-export';
+/* 存储 key 设计（新旧隔离，互不覆盖）：
+   - LEGACY_KEYS: 旧版数据，只读，绝不写入
+   - LS_NEW:      新版数据（v6），读写用这个
+   - MODE:        'export' = 只读导出模式；'rw' = 正常运行
+*/
+App.LEGACY_KEYS = ['brensheng.v5','lifeos.v3'];
+App.LS = 'brensheng.v6';          // 新字段：v6
+App.MODE_KEY = '__brensheng_mode_v6';
+App.MODE = 'export';              // 默认只读导出；正常运行时由 main.js 置为 rw
+App._loadSource = '新数据';
 App.LIMITS = { day:5, cand:10 };
 App.OLD = 'lifeos.v3';
 App.db = null;
@@ -162,6 +173,11 @@ var saveT=null;
 App._lastSerialized=null;
 App._storageOK=true;
 App.saveNow = function(){
+  if(App.MODE==='export'){
+    // 只读导出模式：完全不动 localStorage / IndexedDB
+    App._storageOK=true;
+    return true;
+  }
   var txt;
   try{ txt=JSON.stringify(App.db); }catch(e){ return false; }
   App._lastSerialized=txt;
@@ -294,8 +310,26 @@ App.fresh = function(){
 };
 /* 读取：localStorage → IndexedDB 镜像 → 旧版 → 全新；异步回调 cb(db) */
 App.load = function(cb){
+  function tryKey(k){
+    try{
+      var raw=localStorage.getItem(k);
+      if(raw){ var o=JSON.parse(raw); if(o&&typeof o==='object'){ App._loadSource=k; return App.migrate(o); } }
+    }catch(e){}
+    return null;
+  }
   function fromLS(){
-    try{ var raw=localStorage.getItem(App.LS); if(raw) return App.migrate(JSON.parse(raw)); }catch(e){}
+    // 只读导出模式：优先新 key，其次旧 key（只读，不写回）
+    var keys=(App.MODE==='export')?[App.LS].concat(App.LEGACY_KEYS):[App.LS];
+    for(var i=0;i<keys.length;i++){
+      var d=tryKey(keys[i]);
+      if(d) return d;
+    }
+    if(App.MODE!=='export'){
+      for(var j=0;j<App.LEGACY_KEYS.length;j++){
+        var d2=tryKey(App.LEGACY_KEYS[j]);
+        if(d2) return d2;
+      }
+    }
     return null;
   }
   function fromIDB(done){
@@ -320,9 +354,8 @@ App.load = function(cb){
   if(db){ App.db=db; if(!App.db.current) App.db.current=(App.db.current||null); if(cb) cb(db); return; }
   fromIDB(function(idb){
     if(idb){ App.db=idb; U.toast('已从本机缓存恢复数据'); if(cb) cb(idb); return; }
-    var old=null;
-    try{ var raw=localStorage.getItem(App.OLD); if(raw) old=App.migrate(JSON.parse(raw)); }catch(e){}
-    App.db=old||App.fresh();
+    App.db=App.fresh();
+    App._loadSource='空数据（未找到旧数据）';
     if(cb) cb(App.db);
   });
 };
@@ -343,6 +376,14 @@ App.render = function(){
   if(view.bind) view.bind();
 };
 App.action = function(name,fn){ App.actions[name]=fn; };
+/* 只读模式白名单：这些动作不改数据，放行 */
+App.READONLY_ALLOW = ['data.export','data.copy-json','data.import','today.fold','proj.tab','lib.tab','lib.mode','lib.cat','lib.expand','lib.moveinfo','today.mid','rt.mode','goals.age','help.page','mm-open','mm-fit-form','rt.push-life'];
+App.guardReadonly = function(name){
+  if(App.MODE!=='export') return false;
+  if(App.READONLY_ALLOW.indexOf(name)>=0) return false;
+  U.toast('只读导出模式：不在旧数据上做任何修改。先导出 JSON，再切换到读写模式。');
+  return true;
+};
 
 /* ---------- 弹层 ---------- */
 App._onSave=null;

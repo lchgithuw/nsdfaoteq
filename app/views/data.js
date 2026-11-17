@@ -7,10 +7,16 @@ var V = App.views.data = {};
 function bytes(){
   try{ return new Blob([JSON.stringify(App.db)]).size; }catch(e){ return 0; }
 }
+function modeBanner(){
+  if(App.MODE!=='export') return '<div class="modebar rw">读写模式 · 使用新字段 '+App.LS+'（'+App.APP_VERSION+'）<button data-act="data.set-rw">保持读写</button></div>';
+  return '<div class="modebar ro">🔒 <b>只读导出模式</b> · 正在读取「'+U.esc(App._loadSource)+'」· <b>不会修改任何旧数据</b>'
+    +'<br><span class="muted">先把当前数据导出成 JSON 备份，再点右边切换读写。</span>'
+    +'<button data-act="data.set-rw">已导出，切换到读写</button></div>';
+}
 V.render = function(){
   var db=App.db;
   var inbox=db.inbox.filter(function(x){ return !x.done; }).length;
-  return '<div class="pagehead"><h2>数据</h2></div>'
+  return '<div class="pagehead"><h2>数据</h2></div>'+modeBanner()
     +'<section class="sect"><h3>备份 / 迁移</h3>'
     +'<div class="cap"><button data-act="data.export">导出 JSON</button>'
     +'<button data-act="data.import">导入 JSON</button>'
@@ -31,6 +37,15 @@ V.render = function(){
     +'<div class="muted">旧版只对照，不写新数据。</div></section>';
 };
 
+App.action('data.set-rw', function(){
+  try{ localStorage.setItem('__brensheng_mode_v6','rw'); }catch(e){}
+  App.MODE='rw';
+  // 从只读数据初始化 v6 数据（不覆盖旧 key）
+  App.db=App.migrate(U.clone(App.db));
+  App.saveNow();
+  U.toast('已切换到读写模式（新字段 '+App.LS+'）');
+  App.render();
+});
 App.action('data.export', function(){
   var name='brensheng-'+U.todayKey()+'.json';
   var txt=JSON.stringify(App.db,null,1);

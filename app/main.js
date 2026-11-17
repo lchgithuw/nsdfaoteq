@@ -3,6 +3,7 @@
 var App = window.App;
 var U = App.util;
 
+App.MODE = (localStorage.getItem('__brensheng_mode_v6')==='rw') ? 'rw' : 'export';
 App.load(function(){
   if(!location.hash) location.hash='#today';
   App.render();
@@ -14,6 +15,7 @@ document.addEventListener('click', function(e){
   var el=e.target.closest('[data-act]');
   if(!el) return;
   var name=el.getAttribute('data-act');
+  if(App.guardReadonly&&App.guardReadonly(name)){ e.preventDefault(); return; }
   var fn=App.actions[name];
   if(!fn) return;
   e.preventDefault();
