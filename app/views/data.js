@@ -19,8 +19,10 @@ V.render = function(){
   var inbox=db.inbox.filter(function(x){ return !x.done; }).length;
   return '<div class="pagehead"><h2>数据</h2></div>'+modeBanner()
     +'<section class="sect"><h3>备份 / 迁移</h3>'
-    +'<div class="cap"><button data-act="data.export">导出 JSON</button>'
-    +'<button data-act="data.import"><b>导入 JSON（恢复数据）</b></button>'
+    +'<div class="cap"><button data-act="data.export" data-arg="download">导出下载</button>'
+    +'<button data-act="data.export" data-arg="share">导出并分享（手机）</button>'
+    +'<button data-act="data.export" data-arg="text">导出文本（万能兜底）</button></div>'
+    +'<div class="cap"><button data-act="data.import"><b>导入 JSON（恢复数据）</b></button>'
     +'<button data-act="data.suggest">导入建议包</button>'
     +'<button data-act="data.demo">导入示例：接受采访</button>'
     +'<button data-act="data.migrate">从旧版 lifeos.v3 迁移</button></div>'
@@ -47,22 +49,43 @@ App.action('data.set-rw', function(){
   U.toast('已切换到读写模式（新字段 '+App.LS+'）');
   App.render();
 });
-App.action('data.export', function(){
+App.action('data.export', function(d){
   var name='brensheng-'+U.todayKey()+'.json';
   var txt=JSON.stringify(App.db,null,1);
-  // 1) 桌面/安卓：Blob 下载（同步触发，必须在用户点击栈里）
-  try{
-    var blob=new Blob([txt],{type:'application/json'});
-    var url=URL.createObjectURL(blob);
-    var a=document.createElement('a');
-    a.href=url; a.download=name; a.rel='noopener';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function(){ try{ URL.revokeObjectURL(url); a.remove(); }catch(e){} },1500);
-    U.toast('已开始下载 '+name);
-    return;
-  }catch(e){}
-  // 2) 兜底：显示文本，可复制/长按保存
+  // 默认：有分享能力（手机）用分享，否则下载
+  var canShareFile=!!(window.File&&navigator.share&&(function(){ try{ return !navigator.canShare||navigator.canShare({files:[new File([new Blob([txt])],name,{type:'application/json'})]}); }catch(e){ return false; } })());
+  var how=(d&&d.arg)||(canShareFile?'share':'download');
+  if(how==='text'){ App.actions['data.export-text'](); return; }
+  var blob=null;
+  try{ blob=new Blob([txt],{type:'application/json'}); }catch(e){}
+  // 1) 分享：iOS/安卓最可靠，可存到「文件」或发微信（同步调用，保住用户手势）
+  if(blob&&window.File&&navigator.share){
+    try{
+      var file=new File([blob],name,{type:'application/json'});
+      if(!navigator.canShare||navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:name}).then(function(){ U.toast('已分享'); })
+          .catch(function(err){
+            // 用户取消不算失败；其他错误回落到下载
+            if(!err||err.name!=='AbortError'){ setTimeout(function(){ App.actions['data.export']({arg:'download'}); },0); }
+          });
+        return;
+      }
+    }catch(e){}
+  }
+  // 2) 下载：桌面 / 安卓 Chrome（同步触发 a.click）
+  if(blob){
+    try{
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a');
+      a.href=url; a.download=name; a.rel='noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); a.remove(); }catch(e){} },1500);
+      U.toast('已开始下载 '+name);
+      return;
+    }catch(e){}
+  }
+  // 3) 兜底：显示文本，可长按复制
   App.actions['data.export-text']();
 });
 App.action('data.export-text', function(){
