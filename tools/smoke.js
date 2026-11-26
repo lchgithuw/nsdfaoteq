@@ -336,6 +336,11 @@ const emptyData={v:6,projects:[{uid:'a'}],daySlots:[],cands:[],active:['a'],prof
 const me=A.migrate(emptyData);
 if(me.daySlots.length!==0) throw new Error('active refilled daySlots');
 console.log('flow: no slot reset OK');
+// 导出动作可调用且不依赖 navigator.share
+if(typeof A.actions['data.export']!=='function') throw new Error('export action missing');
+if(typeof A.actions['data.export-text']!=='function') throw new Error('export-text action missing');
+console.log('flow: export actions OK');
+
 
 
 
