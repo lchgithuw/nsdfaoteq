@@ -461,7 +461,7 @@ if(!m.projects[0].tree) throw new Error('tree migrate failed');
   if(reloaded[0].res[st.rows[0].uid]!==68) throw new Error('row height not persisted');
   const html=S.tableHTML(sp,st);
   if(html.indexOf('width:240px')<0) throw new Error('colgroup width missing');
-  if(html.indexOf('height:68px')<0) throw new Error('row height missing');
+  if(html.indexOf('--rh:68px')<0) throw new Error('row height missing');
   if(html.indexOf('st-grip')<0||html.indexOf('st-rgrip')<0) throw new Error('resize grips missing');
   console.log('sheet: width/height OK');
 
@@ -514,6 +514,57 @@ if(!m.projects[0].tree) throw new Error('tree migrate failed');
   if(!Array.isArray(bp.sheets)||bp.sheets.length!==1) throw new Error('bad sheet migrate failed');
   if(!Array.isArray(bp.sheets[0].cols)) throw new Error('bad sheet cols not fixed');
   console.log('sheet: migrate OK');
+
+  // 13. 复制 / 粘贴行
+  const ps=A.proj.byId(sp.uid);
+  const st3=S.of(ps)[0];
+  st3.rows.forEach(function(r,i){ r.c[st3.cols[0].id]='r'+i; });
+  S.setClip(S.copyRow(st3.rows[1]));
+  const pasted=S.pasteRow(st3,S.clip(),st3.rows[0]);
+  if(!pasted||pasted.c[st3.cols[0].id]!=='r1') throw new Error('paste row content wrong');
+  if(st3.rows.indexOf(pasted)!==1) throw new Error('paste row position wrong');
+  const dup=S.duplicateRow(st3,st3.rows[0],st3.rows[0]);
+  if(dup.c[st3.cols[0].id]!=='r0') throw new Error('dup row content wrong');
+  A.saveNow();
+  console.log('sheet: row copy/paste OK');
+
+  // 14. 复制 / 粘贴列
+  st3.cols[0].n='甲'; st3.cols[1].n='乙'; st3.cols[2].n='丙';
+  S.setClip(S.copyCol(st3,st3.cols[1]));
+  const pastedCol=S.pasteCol(st3,S.clip(),0);
+  if(!pastedCol||pastedCol.n!=='乙') throw new Error('paste col name wrong');
+  if(st3.cols[1]!==pastedCol) throw new Error('paste col position wrong');
+  if(pastedCol.w!==st3.cols[2].w) throw new Error('paste col width wrong');
+  const dcol=S.duplicateCol(st3,st3.cols[0],0);
+  if(dcol.n!=='甲') throw new Error('dup col wrong');
+  A.saveNow();
+  console.log('sheet: col copy/paste OK');
+
+  // 15. 拖动排序（长按移动行列）
+  const st4=S.blank(7);
+  st4.cols[0].n='A'; st4.cols[1].n='B'; st4.cols[2].n='C';
+  st4.rows[0].c[st4.cols[0].id]='a0'; st4.rows[0].c[st4.cols[1].id]='b0'; st4.rows[0].c[st4.cols[2].id]='c0';
+  if(!S.colTo(st4,st4.cols[0],2)) throw new Error('colTo failed');
+  if(st4.cols.map(function(c){return c.n;}).join('')!=='BCA') throw new Error('colTo order wrong: '+st4.cols.map(function(c){return c.n;}).join(''));
+  if(st4.rows[0].c[st4.cols[0].id]!=='b0'||st4.rows[0].c[st4.cols[2].id]!=='a0') throw new Error('colTo data not moved with col');
+  const r0=st4.rows[0].uid;
+  st4.rows[0].c[st4.cols[0].id]='first';
+  if(!S.rowTo(st4,st4.rows[0],st4.rows.length-1)) throw new Error('rowTo failed');
+  if(st4.rows[st4.rows.length-1].uid!==r0) throw new Error('rowTo order wrong');
+  if(S.rowTo(st4,st4.rows[0],0)!==false) throw new Error('rowTo should return false when unchanged');
+  if(S.colTo(st4,st4.cols[0],0)!==false) throw new Error('colTo should return false when unchanged');
+  console.log('sheet: drag reorder OK');
+
+  // 16. 清空行列（内容清空但行列还在）
+  const st5=S.blank(8);
+  st5.cols[0].n='X';
+  st5.rows[0].c[st5.cols[0].id]='hello';
+  S.clearRow(st5,st5.rows[0]);
+  if(st5.rows[0].c[st5.cols[0].id]!=='') throw new Error('clearRow failed');
+  st5.rows[0].c[st5.cols[0].id]='world';
+  S.clearCol(st5,st5.cols[0]);
+  if(st5.rows[0].c[st5.cols[0].id]!=='') throw new Error('clearCol failed');
+  console.log('sheet: clear row/col OK');
 })();
 console.log('SMOKE OK');
 
