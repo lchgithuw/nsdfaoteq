@@ -264,7 +264,14 @@ function projCard(p){
   // 心态 / 思维 放在卡最下方
   if((p.subs||[]).length){
     h+='<div class="pc-subs"><i>子项目</i>'+p.subs.map(function(uid){
-      var s=P.byId(uid); return s?'<span class="tag">'+U.esc(s.name)+'</span>':'';
+      var s=P.byId(uid);
+      return s?'<span class="tag taglink" data-act="proj.open" data-id="'+s.uid+'">'+U.esc(s.name)+'</span>':'';
+    }).join(' ')+'</div>';
+  }
+  var parents=(App.db.projects||[]).filter(function(x){ return !x.archived&&(x.subs||[]).indexOf(p.uid)>=0; });
+  if(parents.length){
+    h+='<div class="pc-subs"><i>属于</i>'+parents.map(function(x){
+      return '<span class="tag taglink" data-act="proj.open" data-id="'+x.uid+'">'+U.esc(x.name)+'</span>';
     }).join(' ')+'</div>';
   }
   h+='<div class="pc-bottom">';

@@ -59,7 +59,8 @@ function row(p){
     +'<div class="pmain">'
     +'<div class="pname">'+U.esc(p.name)+' <span class="tag">'+U.esc(p.cat||'未分类')+'</span></div>'
     +'<div class="pnext">'+U.esc(P.next(p)||'未设置下一步')+'</div>'
-    +((p.subs||[]).length?'<div class="psubs">子项目：'+p.subs.map(function(uid){ var s=P.byId(uid); return s?'<span class="tag">'+U.esc(s.name)+'</span>':''; }).join(' ')+'</div>':'')
+    +((p.subs||[]).length?'<div class="psubs">子项目：'+p.subs.map(function(uid){ var s=P.byId(uid); return s?'<span class="tag taglink" data-act="proj.open" data-id="'+s.uid+'">'+U.esc(s.name)+'</span>':''; }).join(' ')+'</div>':'')
+    +((function(){ var ps=(App.db.projects||[]).filter(function(x){ return !x.archived&&x.uid!==p.uid&&(x.subs||[]).indexOf(p.uid)>=0; }); return ps.length?'<div class="psubs">属于：'+ps.map(function(x){ return '<span class="tag taglink" data-act="proj.open" data-id="'+x.uid+'">'+U.esc(x.name)+'</span>'; }).join(' ')+'</div>':''; })())
     +'<div class="pdate">'+((p.dateStart||p.dateEnd)?U.esc(p.dateStart||'—')+' 至 '+U.esc(p.dateEnd||'—'):'长期项目')+'</div>'
     +'<div class="meta">'+pr.done+'/'+pr.total+' 步 · 心态 '+(p.minds||[]).length+' · 思维 '+(p.models||[]).length+(p.entry?' · 入口：'+U.esc(p.entry):'')+'</div>'
     +'</div>'
@@ -192,6 +193,11 @@ App.action('proj.cand-del', function(d){
   var r=App.slots.removeCand(d.id);
   U.toast(r.msg);
   App.render();
+});
+App.action('proj.open', function(d){
+  var p=P.byId(d.id); if(!p){ U.toast('项目不存在'); return; }
+  App.slots.setCurrent(d.id);   // 进入今日在跑并设为当前
+  App.go('today');
 });
 App.action('proj.tab', function(d){ App.state.projTab=d.v; App.render(); });
 App.action('proj.new', function(){ edit(); });

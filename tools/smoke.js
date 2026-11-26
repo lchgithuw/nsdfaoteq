@@ -351,6 +351,18 @@ sp1.subs=[sp2.uid];
 A.saveNow();
 if(A.proj.byId(sp1.uid).subs.indexOf(sp2.uid)<0) throw new Error('subs save failed');
 console.log('flow: subprojects OK');
+// 反向显示 + 点击跳转
+const pa=A.db.projects.filter(function(x){return !x.archived;})[0];
+const pb=A.db.projects.filter(function(x){return !x.archived;})[1];
+pa.subs=[pb.uid];
+A.db.current=pb.uid;
+A.db.daySlots=[pb.uid];
+A.render();
+const hv=getEl('view').innerHTML;
+if(hv.indexOf('属于')<0) throw new Error('reverse parent not shown');
+if(hv.indexOf('proj.open')<0) throw new Error('clickable tag missing');
+console.log('flow: subprojects nav OK');
+
 A.modal.close();
 
 
