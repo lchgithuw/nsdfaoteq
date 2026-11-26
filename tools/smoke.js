@@ -412,33 +412,59 @@ if(!m.projects[0].tree) throw new Error('tree migrate failed');
   if(S.view(st).length!==4) throw new Error('view should show all rows');
   console.log('sheet: default no-filter OK');
 
-  // 4. 按列筛选（值是自动从该列收集的）
+  // 4. 勾选式筛选：勾上的才显示，全勾 = 不过滤
   const distinct=S.distinct(st,st.cols[1]).map(function(o){ return o.v; });
   if(distinct.length!==2||distinct[0]!=='待拍'&&distinct[0]!=='已发') throw new Error('distinct wrong: '+distinct.join(','));
-  st.cols[1].filter.on=true; st.cols[1].filter.sel=['待拍'];
-  if(S.view(st).length!==2) throw new Error('filter by value failed: '+S.view(st).length);
+  // 4a 只勾「待拍」
+  S.toggleVal(st,st.cols[1],'已发',false);
+  if(S.view(st).length!==2) throw new Error('toggle off a value failed: '+S.view(st).length);
   if(S.activeFilters(st)!==1) throw new Error('activeFilters should be 1');
-  // 关键词筛选
-  st.cols[1].filter.sel=[]; st.cols[1].filter.v='已发';
-  if(S.view(st).length!==2) throw new Error('filter by keyword failed');
-  // 多列叠加
-  st.cols[0].filter.on=true; st.cols[0].filter.sel=['知乎'];
-  if(S.view(st).length!==1) throw new Error('multi-column filter failed');
+  if(st.cols[1].filter.sel.indexOf('待拍')<0) throw new Error('sel should keep 待拍');
+  // 4b 再勾回来 → 全勾 = 不过滤
+  S.toggleVal(st,st.cols[1],'已发',true);
+  if(S.view(st).length!==4||S.activeFilters(st)!==0) throw new Error('re-check all should clear filter');
+  if(st.cols[1].filter.sel.length||st.cols[1].filter.hide.length) throw new Error('sel/hide should be empty');
+  // 4c 新出现的值默认跟着「只看某些」走：只勾抖音时，后来加的「微信」不显示
+  S.toggleVal(st,st.cols[0],'小红书',false);
+  S.toggleVal(st,st.cols[0],'B站',false);
+  S.toggleVal(st,st.cols[0],'知乎',false);
+  S.addRow(st);
+  const nr=st.rows[st.rows.length-1]; nr.c[st.cols[0].id]='微信'; nr.c[st.cols[1].id]='待拍';
+  if(S.view(st).length!==1) throw new Error('new value should stay hidden: '+S.view(st).length);
+  if(S.view(st)[0].c[st.cols[0].id]!=='抖音') throw new Error('should only show 抖音');
+  // 4d 关键词筛选叠加
+  st.cols[0].filter.v='抖音';
+  if(S.view(st).length!==1) throw new Error('filter by keyword failed');
+  S.clearFilter(st,st.cols[0]);
+  // 4e 多列叠加（且）：A 列只看抖音（1 行），B 列勾掉「待拍」→ 抖音那行正好是待拍，所以 0 行
+  ['小红书','B站','知乎','微信'].forEach(function(v){ S.toggleVal(st,st.cols[0],v,false); });
+  if(S.view(st).length!==1) throw new Error('A col only 抖音 failed: '+S.view(st).length);
+  S.toggleVal(st,st.cols[1],'待拍',false);
+  if(S.view(st).length!==0) throw new Error('multi-column AND failed: '+S.view(st).length);
+  S.toggleVal(st,st.cols[1],'待拍',true);
+  if(S.view(st).length!==1) throw new Error('multi-column restore failed: '+S.view(st).length);
+  // A 列改成只看 B站（待拍），B 列勾掉待拍 → 0 行
+  S.toggleVal(st,st.cols[0],'抖音',false);
+  S.toggleVal(st,st.cols[0],'B站',true);
+  if(S.view(st).length!==1) throw new Error('A col only B站 failed: '+S.view(st).length);
+  S.toggleVal(st,st.cols[1],'待拍',false);
+  if(S.view(st).length!==0) throw new Error('multi-column AND 2 failed: '+S.view(st).length);
   console.log('sheet: filter OK');
 
   // 5. 清空筛选
   S.clearFilter(st);
-  if(S.activeFilters(st)!==0||S.view(st).length!==4) throw new Error('clear filter failed');
-  if(st.cols[1].filter.on) throw new Error('filter should be off after clear');
+  if(S.activeFilters(st)!==0||S.view(st).length!==st.rows.length) throw new Error('clear filter failed');
+  if(st.cols[1].filter.on||st.cols[1].filter.sel.length||st.cols[1].filter.hide.length) throw new Error('filter should be off after clear');
   console.log('sheet: clear filter OK');
 
   // 6. 增行 / 增列 / 删行 / 删列
+  const n0=st.rows.length;
   S.addRow(st);
-  if(st.rows.length!==5) throw new Error('add row failed');
+  if(st.rows.length!==n0+1) throw new Error('add row failed');
   S.addRow(st,0);
-  if(st.rows.length!==6||st.rows[1]!==st.rows[1]) throw new Error('add row at index failed');
-  S.delRow(st,st.rows[5]);
-  if(st.rows.length!==5) throw new Error('del row failed');
+  if(st.rows.length!==n0+2) throw new Error('add row at index failed');
+  S.delRow(st,st.rows[n0+1]);
+  if(st.rows.length!==n0+1) throw new Error('del row failed');
   const c4=S.addCol(st);
   if(st.cols.length!==4) throw new Error('add col failed');
   if(st.rows.some(function(r){ return r.c[c4.id]===undefined; })) throw new Error('new col not filled in rows');

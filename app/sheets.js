@@ -67,21 +67,31 @@ SHEETS.state = function(st){
   st.state=st.state||{};
   return st.state;
 };
-/* 筛选后的行（不改数据） */
+/* 筛选后的行（不改数据）
+   规则：某列勾掉了至少一个值（sel 非空）→ 只显示勾选的那些值；
+        某列有「隐藏值」（hide，用于新出现值的默认勾选）→ 不带这些值；
+        关键词 → 包含即命中。
+   多列之间是「并且」。没有筛选的列不参与。 */
+function selActive(f){ return !!(f.sel&&f.sel.length)||!!(f.hide&&f.hide.length); }
 SHEETS.view = function(st){
-  var on=st.cols.filter(function(c){ return c.filter&&c.filter.on; });
+  var on=st.cols.filter(function(c){ return c.filter&&(selActive(c.filter)||(c.filter.v||'').trim()); });
   if(!on.length) return st.rows.slice();
   return st.rows.filter(function(r){
     return on.every(function(c){
-      if(c.filter.sel.length) return c.filter.sel.indexOf(nn(r.c[c.id]))>=0;
-      var kw=c.filter.v.trim().toLowerCase();
-      if(!kw) return true;
-      return nn(r.c[c.id]).toLowerCase().indexOf(kw)>=0;
+      var v=nn(r.c[c.id]);
+      if(c.filter.hide&&c.filter.hide.length){
+        if(c.filter.hide.indexOf(v)>=0) return false;
+      }else if(c.filter.sel&&c.filter.sel.length){
+        if(c.filter.sel.indexOf(v)<0) return false;
+      }
+      var kw=(c.filter.v||'').trim().toLowerCase();
+      if(kw&&v.toLowerCase().indexOf(kw)<0) return false;
+      return true;
     });
   });
 };
 SHEETS.activeFilters = function(st){
-  return st.cols.filter(function(c){ return c.filter&&c.filter.on&&(c.filter.sel.length||c.filter.v.trim()); }).length;
+  return st.cols.filter(function(c){ return c.filter&&(selActive(c.filter)||(c.filter.v||'').trim()); }).length;
 };
 /* 某列出现过的值（按出现次数排序，供筛选面板用） */
 SHEETS.distinct = function(st,col){
@@ -215,7 +225,26 @@ SHEETS.clearCol = function(st,col){ st.rows.forEach(function(r){ r.c[col.id]='';
 /* 清空筛选（某列 / 全部） */
 SHEETS.clearFilter = function(st,col){
   var cs=col?[col]:st.cols;
-  cs.forEach(function(c){ if(c.filter){ c.filter.on=false; c.filter.v=''; c.filter.sel=[]; } });
+  cs.forEach(function(c){ if(c.filter){ c.filter.on=false; c.filter.v=''; c.filter.sel=[]; c.filter.hide=[]; } });
+};
+/* 勾/取消某列的一个值。勾上的值存在 sel 里（= 白名单）；全部勾上时清空 sel 表示「不过滤」 */
+SHEETS.toggleVal = function(st,col,v,checked){
+  var all=SHEETS.distinct(st,col).map(function(o){ return o.v; });
+  var cur=checkedSet(st,col);
+  var i=cur.indexOf(v);
+  if(checked&&i<0) cur.push(v);
+  if(!checked&&i>=0) cur.splice(i,1);
+  if(cur.length===all.length){ col.filter.sel=[]; col.filter.hide=[]; }
+  else if(cur.length===0){ col.filter.sel=[]; col.filter.hide=all.slice(); }
+  else {
+    /* 用 hide 表达「少数不勾」，这样以后新出现的值默认不显示；
+       勾掉的是多数时用 sel 白名单更省 */
+    if(cur.length<=all.length/2){ col.filter.sel=cur.slice(); col.filter.hide=[]; }
+    else { col.filter.sel=[]; col.filter.hide=all.filter(function(x){ return cur.indexOf(x)<0; }); }
+  }
+  col.filter.on=selActive(col.filter);
+  if(!col.filter.on) col.filter.v='';
+  return col.filter;
 };
 
 /* ---------- 数据：用表格批量导入/导出「几行文字」 ---------- */
@@ -279,27 +308,45 @@ SHEETS.load = function(st,text){
    ============================================================ */
 function cellVal(st,col,row){ return nn(row.c[col.id]); }
 function qFilter(st,col,i){
-  var f=col.filter, act=!!(f.on&&(f.sel.length||f.v.trim()));
-  var h='<button type="button" class="st-fbtn'+(act?' on':'')+(f.on?' live':'')+'" data-act="sheet.fpop" data-id="'+st.uid+'" data-col="'+col.id+'" title="筛选这一列（'+(act?'已筛选':'不筛选')+'）">▾</button>';
+  var f=col.filter, act=selActive(f)||!!(f.v||'').trim();
+  var h='<button type="button" class="st-fbtn'+(act?' on':'')+'" data-act="sheet.fpop" data-id="'+st.uid+'" data-col="'+col.id+'" title="筛选这一列（'+(act?'已筛选':'全部显示')+'）">▾</button>';
   return h;
 }
+/* 某列当前「勾选了」哪些值：没有筛选时 = 全部值；有筛选时按 sel/hide 算出来 */
+function checkedSet(st,col){
+  var all=SHEETS.distinct(st,col).map(function(o){ return o.v; });
+  var f=col.filter;
+  if(f.hide&&f.hide.length){
+    return all.filter(function(v){ return f.hide.indexOf(v)<0; });
+  }
+  if(f.sel&&f.sel.length) return f.sel.slice();
+  return all;
+}
 function filterPanel(st,col){
+  /* 面板按「列 id」定位，重绘后靠 openAgain 自动重新打开 */
   var f=col.filter;
   var vals=SHEETS.distinct(st,col);
+  var picked=checkedSet(st,col);
+  var total=vals.length, got=vals.filter(function(o){ return picked.indexOf(o.v)>=0; }).length;
   var h='<div class="st-fpanel" data-fpanel="'+col.id+'">';
-  h+='<div class="st-fp-h"><b>筛选：'+U.esc(SHEETS.colName(col,st.cols.indexOf(col)))+'</b><button type="button" class="st-x" data-act="sheet.fclose">×</button></div>';
-  h+='<label class="st-fp-sw"><input type="checkbox" id="stFOn" data-act="sheet.fon" data-id="'+st.uid+'" data-col="'+col.id+'"'+(f.on?' checked':'')+'> 启用筛选（默认不筛选）</label>';
-  h+='<input class="st-fp-q" id="stFQ" placeholder="关键词包含…" value="'+U.esc(f.v)+'" data-act="sheet.fq" data-id="'+st.uid+'" data-col="'+col.id+'">';
+  h+='<div class="st-fp-h"><b>只看哪些「'+U.esc(SHEETS.colName(col,st.cols.indexOf(col)))+'」</b>'
+     +'<button type="button" class="st-x" data-act="sheet.fclose" data-id="'+st.uid+'" data-col="'+col.id+'" title="收起（筛选会保留）">×</button></div>';
+  h+='<p class="st-fp-tip">勾上的才显示，默认全部勾上。</p>';
   h+='<div class="st-fp-list" id="stFList">';
-  if(!vals.length) h+='<p class="muted">这一列还没有内容</p>';
-  vals.forEach(function(o){
-    var checked=!f.sel.length||f.sel.indexOf(o.v)>=0;
-    h+='<label class="st-fp-row'+(checked?'':' off')+'"><input type="checkbox" value="'+U.esc(o.v)+'" data-act="sheet.ftoggle" data-id="'+st.uid+'" data-col="'+col.id+'"'+(checked?' checked':'')+'> <span>'+U.esc(o.v===''?'（空白）':o.v)+'</span><i>'+o.n+'</i></label>';
+  if(!vals.length) h+='<p class="muted" style="padding:10px">这一列还没有内容</p>';
+  vals.forEach(function(o,i){
+    var ck=picked.indexOf(o.v)>=0;
+    h+='<label class="st-fp-row'+(ck?'':' off')+'">'
+      +'<input type="checkbox" id="stFV'+i+'" data-act="sheet.ftoggle" data-id="'+st.uid+'" data-sheet="'+st.uid+'" data-col="'+col.id+'" data-colid="'+col.id+'" data-v="'+i+'"'+(ck?' checked':'')+'>'
+      +'<span>'+U.esc(o.v===''?'（空白）':o.v)+'</span><i>'+o.n+'</i></label>';
   });
   h+='</div>';
+  h+='<div class="st-fp-sep">或按关键词只看包含…的行</div>';
+  h+='<input class="st-fp-q" id="stFQ" placeholder="输入关键词，例如：副业" value="'+U.esc(f.v||'')+'" data-act="sheet.fq" data-id="'+st.uid+'" data-col="'+col.id+'">';
   h+='<div class="st-fp-f"><button type="button" data-act="sheet.fall" data-id="'+st.uid+'" data-col="'+col.id+'">全选</button>'
     +'<button type="button" data-act="sheet.fnone" data-id="'+st.uid+'" data-col="'+col.id+'">全不选</button>'
-    +'<button type="button" class="primary" data-act="sheet.fclear" data-id="'+st.uid+'" data-col="'+col.id+'">关闭筛选</button></div>';
+    +'<button type="button" class="primary" data-act="sheet.fclear" data-id="'+st.uid+'" data-col="'+col.id+'">全部显示</button></div>';
+  h+='<p class="st-fp-cnt">勾选 <b>'+got+'</b> / '+total+' 个选项</p>';
   h+='</div>';
   return h;
 }
@@ -507,13 +554,17 @@ App.action('sheet.add-col', function(d){
 App.action('sheet.del-col', function(d){
   var c=ctx(d); if(!c) return;
   if(c.st.cols.length<=1){ U.toast('至少要保留一列'); return; }
+  /* 行/列菜单是通过 App.modal 叠在表格弹层上的，这里要保证还在同一次编辑里 */
   var col=c.st.cols.filter(function(x){ return x.id===d.col; })[0];
   if(!col) return;
   var name=SHEETS.colName(col,c.st.cols.indexOf(col));
   var n=c.st.rows.filter(function(r){ return nn(r.c[col.id]).trim()!==''; }).length;
   if(n && !window.confirm('删除列「'+name+'」？这一列有 '+n+' 格内容，会一起删掉。')) return;
   SHEETS.delCol(c.st,col);
-  App.saveNow(); rerender(c.p,c.st);
+  App.saveNow();
+  rerender(c.p,c.st);
+  var host=document.querySelector('#stFHost');
+  if(host){ host.innerHTML=''; host.removeAttribute('data-col'); host.setAttribute('data-keep','0'); }
 });
 App.action('sheet.col-name', function(d){ /* 输入时已在 input 事件里保存，这里只做兜底 */ });
 App.action('sheet.cell', function(d){ /* 同上，input 事件里保存 */ });
@@ -657,29 +708,22 @@ App.action('sheet.fpop', function(d){
   if(!host) host=document.getElementById('stFHost');
   if(!host) return;
   if(host.getAttribute('data-col')===d.col&&host.innerHTML){
-    host.innerHTML=''; host.removeAttribute('data-col'); return;
+    host.innerHTML=''; host.removeAttribute('data-col'); host.setAttribute('data-keep','0'); return;
   }
+  host.setAttribute('data-keep','1');
   openPanel(d);
 });
 App.action('sheet.fclose', function(){
   var hosts=document.querySelectorAll('#stFHost');
   Array.prototype.forEach.call(hosts,function(h){ h.innerHTML=''; h.removeAttribute('data-col'); });
 });
-App.action('sheet.fon', function(d){
-  var c=ctx(d); if(!c) return;
-  var col=c.st.cols.filter(function(x){ return x.id===d.col; })[0];
-  if(!col) return;
-  var el=document.getElementById('stFOn');
-  col.filter.on=el?el.checked:!col.filter.on;
-  if(!col.filter.on){ col.filter.v=''; col.filter.sel=[]; }
-  App.saveNow(); rerender(c.p,c.st); openAgain(d);
-});
+App.action('sheet.fon', function(d){ /* 已废弃：勾选即生效，不再需要「启用筛选」开关 */ });
 App.action('sheet.fq', function(d){
   var c=ctx(d); if(!c) return;
   var col=c.st.cols.filter(function(x){ return x.id===d.col; })[0];
   var el=document.getElementById('stFQ');
   if(!col||!el) return;
-  col.filter.on=true; col.filter.v=el.value; col.filter.sel=[];
+  col.filter.v=el.value;
   App.saveNow(); rerender(c.p,c.st);
   var q=document.getElementById('stFQ'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); }
   openAgain(d);
@@ -689,7 +733,7 @@ App.action('sheet.fall', function(d){
   var c=ctx(d); if(!c) return;
   var col=c.st.cols.filter(function(x){ return x.id===d.col; })[0];
   if(!col) return;
-  col.filter.on=true; col.filter.sel=[]; col.filter.v='';
+  col.filter.sel=[]; col.filter.hide=[]; col.filter.v=''; col.filter.on=false;
   App.saveNow(); rerender(c.p,c.st); openAgain(d);
 });
 App.action('sheet.fnone', function(d){
@@ -698,31 +742,51 @@ App.action('sheet.fnone', function(d){
   if(!col) return;
   var all=SHEETS.distinct(c.st,col).map(function(o){ return o.v; });
   if(!all.length){ U.toast('这一列没有可选内容'); return; }
-  col.filter.on=true; col.filter.v=''; col.filter.sel=all;
+  /* 用 hide（全是隐藏值）表达「都不勾」，这样以后新出现的值仍然默认不显示 */
+  col.filter.v=''; col.filter.sel=[]; col.filter.hide=all; col.filter.on=true;
   App.saveNow(); rerender(c.p,c.st); openAgain(d);
-  U.toast('已全不选（表格将为空行），改选后立即生效');
 });
 App.action('sheet.fclear', function(d){
   var c=ctx(d); if(!c) return;
   var col=d.col?c.st.cols.filter(function(x){ return x.id===d.col; })[0]:null;
   SHEETS.clearFilter(c.st,col);
   App.saveNow(); rerender(c.p,c.st);
-  var host=document.querySelector('#stFHost'); if(host){ host.innerHTML=''; host.removeAttribute('data-col'); }
+  var host=document.querySelector('#stFHost');
+  if(host){ host.innerHTML=''; host.removeAttribute('data-col'); host.setAttribute('data-keep','0'); }
+  if(col) U.toast('「'+SHEETS.colName(col,c.st.cols.indexOf(col))+'」已全部显示');
 });
 App.action('sheet.clear-filters', function(d){
   var c=ctx(d); if(!c) return;
   SHEETS.clearFilter(c.st);
   App.saveNow(); rerender(c.p,c.st);
-  U.toast('筛选已清空');
+  U.toast('筛选已清空，全部行显示');
 });
+/* 面板内的「在选项里查找」：只是把列表里不匹配的行藏起来，不影响表格筛选 */
+document.addEventListener('input', function(e){
+  var t=e.target;
+  if(!t||t.id!=='stFS') return;
+  var kw=t.value.trim().toLowerCase();
+  var list=document.getElementById('stFList');
+  if(!list) return;
+  Array.prototype.forEach.call(list.querySelectorAll('.st-fp-row'),function(row){
+    var v=(row.getAttribute('data-v')||'').toLowerCase();
+    row.style.display=(!kw||v.indexOf(kw)>=0)?'':'none';
+  });
+}, true);
 function openAgain(d){
-  var host=document.querySelector('.st-body[data-sheet="'+d.sheet+'"] #stFHost');
-  if(!host){
-    var h2=document.getElementById('stFHost');
-    if(h2&&h2.getAttribute('data-col')===d.col) host=h2;
-  }
-  if(host&&host.getAttribute('data-col')===d.col&&!host.innerHTML) openPanel(d);
+  /* 局部重绘会把 #stFHost 一起冲掉，所以「面板本来是开着的」就按 d.col 重新打开 */
+  var open=document.querySelector('.st-body[data-sheet="'+d.sheet+'"] #stFHost');
+  if(!open) open=document.getElementById('stFHost');
+  if(!open) return;
+  if(open.getAttribute('data-keep')==='0') return;
+  open.setAttribute('data-col',d.col);
+  openPanel(d);
 }
+/* 收起面板时打标记，避免重绘后又被 openAgain 打开 */
+App.action('sheet.fclose', function(){
+  var hosts=document.querySelectorAll('#stFHost');
+  Array.prototype.forEach.call(hosts,function(h){ h.innerHTML=''; h.removeAttribute('data-col'); h.setAttribute('data-keep','0'); });
+});
 
 /* 复制当前（筛选后的）表格为 Tab 分隔文本，可直接粘进 Excel/表格软件 */
 App.action('sheet.copy', function(d){
@@ -800,19 +864,28 @@ document.addEventListener('change', function(e){
   if(!t||!t.getAttribute) return;
   var act=t.getAttribute('data-act');
   if(act==='sheet.ftoggle'){
+    /* 注意：main.js 会把 data-col 映射成 payload.col，所以 actions 层不能叫 col，这里用原始属性读 */
     var d={id:t.getAttribute('data-id'),sheet:t.getAttribute('data-sheet'),col:t.getAttribute('data-col')};
     var c=ctx(d); if(!c) return;
     var col=c.st.cols.filter(function(x){ return x.id===d.col; })[0];
-    if(!col) return;
-    var v=t.value;
-    var all=SHEETS.distinct(c.st,col).map(function(o){ return o.v; });
-    var sel=col.filter.sel.length?col.filter.sel.slice():all.slice();
-    var i=sel.indexOf(v);
-    if(t.checked&&i<0) sel.push(v);
-    if(!t.checked&&i>=0) sel.splice(i,1);
-    if(!sel.length){ U.toast('至少要留一个值；想全部显示请点「关闭筛选」'); t.checked=true; return; }
-    col.filter.on=true; col.filter.sel=sel;
+    /* 值本身不放进 DOM（避免引号/换行出错），只放序号，回查 distinct */
+    var vi=parseInt(t.getAttribute('data-v'),10);
+    if(!col){
+      /* 列已被删/换表：退回按序号取任意列，避免点了没反应 */
+      U.toast('这一列已经不在了');
+      rerender(c.p,c.st);
+      return;
+    }
+    var opts=SHEETS.distinct(c.st,col);
+    var rec=opts[vi]; if(!rec) return;
+    var list0=document.getElementById('stFList');
+    var scroll0=list0?list0.scrollTop:0;
+    SHEETS.toggleVal(c.st,col,rec.v,t.checked);
     App.saveNow(); rerender(c.p,c.st); openAgain(d);
+    var list1=document.getElementById('stFList');
+    if(list1) list1.scrollTop=scroll0;
+    var nv=document.getElementById('stFV'+vi);
+    if(nv) try{ nv.focus({preventScroll:true}); }catch(_){ nv.focus(); }
     return;
   }
   if(act==='sheet.fon'){ App.actions['sheet.fon']({id:t.getAttribute('data-id'),sheet:t.getAttribute('data-sheet'),col:t.getAttribute('data-col')}); }

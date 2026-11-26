@@ -841,26 +841,34 @@ body.st-sorting,body.st-sorting *{cursor:grabbing!important;user-select:none!imp
 .st-fhost{position:relative}
 .st-fhost:not(:empty){margin:0 0 6px}
 .st-main{position:relative}
-/* 筛选面板贴在这个框内的表格上方，不会被 .st-scroll 的滚动裁掉 */
-.st-fhost{position:absolute;right:0;top:4px;width:260px;z-index:5}
+/* 筛选面板：改成居中的浮层，避免压住列头 / 被表格右边缘裁切 */
 .st-fhost:empty{display:none}
-.st-fpanel{width:100%;background:#131b24;border:1px solid #2a3542;border-radius:8px;
-  box-shadow:0 12px 32px rgba(0,0,0,.6);padding:10px;font-size:12px}
-.st-fp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--text)}
-.st-fp-sw{display:flex;align-items:center;gap:6px;color:var(--muted);margin-bottom:6px}
-.st-fp-sw input{accent-color:var(--accent)}
-.st-fp-q{width:100%;box-sizing:border-box;margin-bottom:6px;font-size:12px;padding:5px 8px;border-radius:5px;border:1px solid var(--line);background:#0a0e13;color:var(--text);outline:none}
+.st-fhost:not(:empty){
+  position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  background:rgba(4,7,10,.55);padding:16px;
+}
+.st-fpanel{background:#131b24;border:1px solid #2a3542;border-radius:10px;
+  box-shadow:0 18px 48px rgba(0,0,0,.7);padding:12px;font-size:13px;
+  width:min(340px,92vw);max-height:min(78vh,560px);display:flex;flex-direction:column}
+.st-fp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;color:var(--text);font-size:13px}
+.st-fp-tip{margin:0 0 8px;color:var(--dim);font-size:11px;line-height:1.5}
+.st-fp-q{width:100%;box-sizing:border-box;margin-bottom:8px;font-size:12px;padding:6px 8px;border-radius:5px;border:1px solid var(--line);background:#0a0e13;color:var(--text);outline:none}
 .st-fp-q:focus{border-color:var(--accent)}
-.st-fp-list{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:5px;background:#0a0e13}
-.st-fp-row{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid #131a22;cursor:pointer;color:var(--text)}
+.st-fp-list{flex:1;min-height:80px;max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#0a0e13}
+.st-fp-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #131a22;cursor:pointer;color:var(--text);font-size:13px}
 .st-fp-row:last-child{border-bottom:0}
-.st-fp-row input{accent-color:var(--accent)}
+.st-fp-row:hover{background:#111922}
+.st-fp-row input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex:none}
 .st-fp-row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.st-fp-row i{color:var(--dim);font-style:normal;font-size:11px}
-.st-fp-row.off span{color:var(--dim)}
-.st-fp-f{display:flex;gap:6px;margin-top:8px}
-.st-fp-f button{flex:1;font-size:11px;padding:5px 0;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);cursor:pointer}
+.st-fp-row i{color:var(--dim);font-style:normal;font-size:11px;flex:none}
+.st-fp-row.off span{color:var(--dim);text-decoration:line-through}
+.st-fp-sep{color:var(--dim);font-size:11px;margin:10px 0 6px}
+.st-fp-f{display:flex;gap:6px;margin-top:10px}
+.st-fp-f button{flex:1;font-size:12px;padding:7px 0;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+.st-fp-f button:hover{color:var(--text);border-color:#3a4756}
 .st-fp-f button.primary{color:var(--accent);border-color:var(--accent)}
+.st-fp-cnt{margin:8px 0 0;text-align:center;color:var(--dim);font-size:11px}
+.st-fp-cnt b{color:var(--accent)}
 .st-lazy{margin:6px 2px;font-size:12px}
 
 .sheets-modal .st-scroll{max-height:52vh}
@@ -868,7 +876,7 @@ body.st-sorting,body.st-sorting *{cursor:grabbing!important;user-select:none!imp
   .st-tools{gap:4px}
   .st-tools button{padding:6px 8px}
   .st-count{width:100%;margin-left:0}
-  .st-fpanel{width:min(300px,86vw);position:fixed;right:12px;top:auto;bottom:12px}
+  .st-fpanel{width:min(340px,94vw);max-height:80vh}
   .st-hname{font-size:12px}
   .st-cell{font-size:12px;min-height:34px}
 }
