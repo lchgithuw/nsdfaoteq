@@ -265,6 +265,34 @@ App.migrate = function(d){
     node.items.forEach(fix);
   })(p.tree);
     if(!p.next){ var a=p.acts.filter(function(x){ return !x.done; })[0]; p.next=a?a.t:''; }
+    if(p.sheets==null) p.sheets=[];
+    if(!Array.isArray(p.sheets)) p.sheets=[];
+    if(p.sheets.length&&App.sheets&&App.sheets.of){
+      p.sheets=p.sheets.filter(function(s){ return s&&typeof s==='object'; });
+      p.sheets.forEach(function(s){
+        if(!s.uid) s.uid=U.uid('st');
+        if(!s.t) s.t='表格';
+        s.cols=(Array.isArray(s.cols)?s.cols:[]).filter(function(c){ return c&&typeof c==='object'; });
+        var seen={};
+        s.cols.forEach(function(c){
+          if(!c.id||seen[c.id]) c.id=U.uid('col');
+          seen[c.id]=1;
+          if(c.n==null) c.n='';
+          if(!c.w||c.w<40||c.w>2000) c.w=150;
+          if(!c.filter||typeof c.filter!=='object') c.filter={on:false,v:'',sel:[]};
+          if(!Array.isArray(c.filter.sel)) c.filter.sel=[];
+          c.filter.on=!!c.filter.on;
+          c.filter.v=c.filter.v==null?'':String(c.filter.v);
+        });
+        s.rows=(Array.isArray(s.rows)?s.rows:[]).filter(function(r){ return r&&typeof r==='object'; });
+        s.rows.forEach(function(r){
+          if(!r.uid) r.uid=U.uid('r');
+          if(!r.c||typeof r.c!=='object') r.c={};
+        });
+        if(!s.res||typeof s.res!=='object') s.res={};
+        if(!s.state||typeof s.state!=='object') s.state={};
+      });
+    }
     return p;
   });
   d.active=d.active||[];

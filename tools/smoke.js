@@ -1,4 +1,4 @@
-﻿/* 无浏览器冒烟：最小 DOM 桩，跑 boot + 五页 + 关键动作 + 迁移 */
+/* 无浏览器冒烟：最小 DOM 桩，跑 boot + 五页 + 关键动作 + 迁移 */
 const fs=require('fs'), path=require('path'), vm=require('vm');
 const root=path.resolve(__dirname,'..');
 
@@ -40,7 +40,7 @@ FileReader:function(){}, alert(){}, confirm(){return true;} };
 win.window=win;
 const ctx=vm.createContext(win);
 
-for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/mindmap.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/goals.js','app/views/help.js','app/views/data.js','app/main.js']){
+for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/mindmap.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/goals.js','app/views/help.js','app/views/data.js','app/sheets.js','app/main.js']){
   vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 }
 const A=win.__APP;
@@ -386,6 +386,135 @@ if(fs.existsSync(exp)){
 if(!m.projects[0].tree) throw new Error('tree migrate failed');
   console.log('migrate export: projects='+m.projects.length);
 }
+// ===== 表格（sheets.js）=====
+(function(){
+  const S=A.sheets;
+  if(!S) throw new Error('sheets module missing');
+  const sp=A.db.projects.filter(function(x){return !x.archived;})[2];
+  A.db.current=sp.uid; A.db.daySlots=[sp.uid];
+  // 1. 新建表格（一个项目可挂多个）
+  A.actions['sheet.add']({id:sp.uid});
+  A.actions['sheet.add']({id:sp.uid});
+  const list=S.of(sp);
+  if(list.length!==2) throw new Error('sheet add failed: '+list.length);
+  const st=list[0];
+  if(st.cols.length!==3||st.rows.length!==4) throw new Error('blank shape wrong');
+  console.log('sheet: add x2 OK');
+
+  // 2. 写内容 + 列名
+  st.cols[0].n='渠道'; st.cols[1].n='状态'; st.cols[2].n='预算';
+  const v=[['抖音','待拍','500'],['小红书','已发','300'],['B站','待拍','700'],['知乎','已发','200']];
+  st.rows.forEach(function(r,i){ r.c[st.cols[0].id]=v[i][0]; r.c[st.cols[1].id]=v[i][1]; r.c[st.cols[2].id]=v[i][2]; });
+
+  // 3. 每列默认不筛选
+  if(st.cols.some(function(c){ return c.filter.on; })) throw new Error('filter must default to off');
+  if(S.activeFilters(st)!==0) throw new Error('activeFilters should be 0');
+  if(S.view(st).length!==4) throw new Error('view should show all rows');
+  console.log('sheet: default no-filter OK');
+
+  // 4. 按列筛选（值是自动从该列收集的）
+  const distinct=S.distinct(st,st.cols[1]).map(function(o){ return o.v; });
+  if(distinct.length!==2||distinct[0]!=='待拍'&&distinct[0]!=='已发') throw new Error('distinct wrong: '+distinct.join(','));
+  st.cols[1].filter.on=true; st.cols[1].filter.sel=['待拍'];
+  if(S.view(st).length!==2) throw new Error('filter by value failed: '+S.view(st).length);
+  if(S.activeFilters(st)!==1) throw new Error('activeFilters should be 1');
+  // 关键词筛选
+  st.cols[1].filter.sel=[]; st.cols[1].filter.v='已发';
+  if(S.view(st).length!==2) throw new Error('filter by keyword failed');
+  // 多列叠加
+  st.cols[0].filter.on=true; st.cols[0].filter.sel=['知乎'];
+  if(S.view(st).length!==1) throw new Error('multi-column filter failed');
+  console.log('sheet: filter OK');
+
+  // 5. 清空筛选
+  S.clearFilter(st);
+  if(S.activeFilters(st)!==0||S.view(st).length!==4) throw new Error('clear filter failed');
+  if(st.cols[1].filter.on) throw new Error('filter should be off after clear');
+  console.log('sheet: clear filter OK');
+
+  // 6. 增行 / 增列 / 删行 / 删列
+  S.addRow(st);
+  if(st.rows.length!==5) throw new Error('add row failed');
+  S.addRow(st,0);
+  if(st.rows.length!==6||st.rows[1]!==st.rows[1]) throw new Error('add row at index failed');
+  S.delRow(st,st.rows[5]);
+  if(st.rows.length!==5) throw new Error('del row failed');
+  const c4=S.addCol(st);
+  if(st.cols.length!==4) throw new Error('add col failed');
+  if(st.rows.some(function(r){ return r.c[c4.id]===undefined; })) throw new Error('new col not filled in rows');
+  S.delCol(st,c4);
+  if(st.cols.length!==3) throw new Error('del col failed');
+  const far=S.blank(1);
+  if(far.cols.length!==3) throw new Error('blank should start with 3 cols');
+  S.delCol(far,far.cols[0]);
+  S.delCol(far,far.cols[0]);
+  if(far.cols.length!==1) throw new Error('should be down to 1 col');
+  if(S.delCol(far,far.cols[0])!==false) throw new Error('should not delete the last remaining col');
+  if(far.cols.length!==1) throw new Error('last col was deleted');
+  console.log('sheet: row/col ops OK');
+
+  // 7. 列宽 / 行高
+  st.cols[0].w=240; st.res[st.rows[0].uid]=68;
+  A.saveNow();
+  const reloaded=S.of(A.db.projects.filter(function(x){return x.uid===sp.uid;})[0]);
+  if(reloaded[0].cols[0].w!==240) throw new Error('col width not persisted');
+  if(reloaded[0].res[st.rows[0].uid]!==68) throw new Error('row height not persisted');
+  const html=S.tableHTML(sp,st);
+  if(html.indexOf('width:240px')<0) throw new Error('colgroup width missing');
+  if(html.indexOf('height:68px')<0) throw new Error('row height missing');
+  if(html.indexOf('st-grip')<0||html.indexOf('st-rgrip')<0) throw new Error('resize grips missing');
+  console.log('sheet: width/height OK');
+
+  // 8. 渲染到今日页详情
+  A.render();
+  const dh=getEl('view').innerHTML;
+  if(dh.indexOf('+ 新增表格')<0) throw new Error('sheet block missing on today page');
+  if(dh.indexOf('渠道')<0) throw new Error('sheet content not rendered on today page');
+  console.log('sheet: today render OK');
+
+  // 9. 文本往返（Tab 分隔 / 含换行与引号）
+  st.rows[0].c[st.cols[2].id]='500\t备注"引号"';
+  const txt=S.toText(st);
+  const g=S.parse(txt);
+  if(g.cols[2]!=='预算') throw new Error('parse header failed');
+  if(g.rows[0][2]!=='500\t备注"引号"') throw new Error('parse quoted cell failed: '+JSON.stringify(g.rows[0][2]));
+  const st2=S.blank(9);
+  S.load(st2,txt);
+  if(st2.cols[1].n!=='状态') throw new Error('load from text: col name lost');
+  // 空行（新加的行）在往返后会被丢弃，只比较有内容的行
+  const nonEmpty=st.rows.filter(function(r){ return st.cols.some(function(c){ return String(r.c[c.id]||'').trim()!==''; }); }).length;
+  if(st2.rows.length!==nonEmpty) throw new Error('load from text: rows '+st2.rows.length+'/'+nonEmpty);
+  // | 分隔也能解析
+  const g2=S.parse('A|B\n1|2');
+  if(g2.cols.join(',')!=='A,B'||g2.rows[0].join(',')!=='1,2') throw new Error('pipe parse failed');
+  console.log('sheet: text round-trip OK');
+
+  // 10. 项目页「表格」按钮 + 弹层
+  A.actions['proj.sheets']({id:sp.uid});
+  const mh=getEl('mbody').innerHTML;
+  if(mh.indexOf('+ 新增表格')<0) throw new Error('sheets modal body missing');
+  A._onSave();
+  console.log('sheet: modal OK');
+
+  // 11. 改名 + 删除
+  A.actions['sheet.rename']({id:sp.uid,sheet:list[1].uid});
+  getEl('f_t').value='渠道台账';
+  A._onSave();
+  if(S.byId(A.proj.byId(sp.uid),list[1].uid).t!=='渠道台账') throw new Error('rename failed');
+  A.modal.close();
+  A.actions['sheet.del']({id:sp.uid,sheet:list[1].uid});
+  A._onSave();
+  if(S.of(A.proj.byId(sp.uid)).length!==1) throw new Error('sheet delete failed');
+  A.modal.close();
+  console.log('sheet: rename/delete OK');
+
+  // 12. 迁移：旧数据里的表格不合法也不会炸
+  const bad=A.migrate({v:6,projects:[{uid:'px',name:'x',acts:[],tree:{t:'x',items:[]},sheets:[{t:'坏表',cols:null,rows:null}]}],mindsets:[],models:[],methods:[],review:{weeks:{}}});
+  const bp=bad.projects[0];
+  if(!Array.isArray(bp.sheets)||bp.sheets.length!==1) throw new Error('bad sheet migrate failed');
+  if(!Array.isArray(bp.sheets[0].cols)) throw new Error('bad sheet cols not fixed');
+  console.log('sheet: migrate OK');
+})();
 console.log('SMOKE OK');
 
 

@@ -344,6 +344,11 @@ function detailView(p){
   h+='<div class="dv-block"><h4>笔记</h4>'
     +'<textarea id="dvNote" rows="8" data-uid="'+p.uid+'" placeholder="随便写：想法、卡住的地方、要记的事……">'+U.esc(note)+'</textarea>'
     +'<div class="cap"><button data-act="today.note-save" data-id="'+p.uid+'">保存笔记</button><span class="muted">只存今天的</span></div></div>';
+
+  // 8 表格（一个项目可以挂多个表格）
+  if(App.sheets){
+    h+='<div class="dv-block dv-sheets">'+App.sheets.listHTML(p)+'</div>';
+  }
   h+='</section>';
   return h;
 }

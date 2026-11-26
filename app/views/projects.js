@@ -41,7 +41,8 @@ function row(p){
   var pr=P.progress(p);
   var st=App.slots.stateOf(p);
   var btns='<button data-act="proj.start" data-id="'+p.uid+'">开始</button>'
-    +'<button data-act="proj.detail" data-id="'+p.uid+'">详情</button>';
+    +'<button data-act="proj.detail" data-id="'+p.uid+'">详情</button>'
+    +'<button data-act="proj.sheets" data-id="'+p.uid+'">表格'+((p.sheets&&p.sheets.length)?' '+p.sheets.length:'')+'</button>';
   if(App.state.projTab==='all'&&!App.state.projQ){
     btns+='<button data-act="proj.up" data-id="'+p.uid+'">↑</button><button data-act="proj.down" data-id="'+p.uid+'">↓</button>'
       +'<button data-act="proj.del" data-id="'+p.uid+'">删</button>';
@@ -170,6 +171,7 @@ function edit(id){
     }
     if(!App.db.current) App.db.current=p2.uid;
     if(!p2.archived&&App.db.active.indexOf(p2.uid)<0) App.db.active.push(p2.uid);
+    if(App.sheets){ App.sheets.pull(p2); App.sheets.of(p2); }
     App.saveNow(); App.render(); U.toast('已保存');
   });
 }
@@ -210,6 +212,36 @@ App.action('proj.open', function(d){
 App.action('proj.tab', function(d){ App.state.projTab=d.v; App.render(); });
 App.action('proj.new', function(){ edit(); });
 App.action('proj.detail', function(d){ edit(d.id); });
+/* 表格弹层：弹层里点了增删行/列、筛选之后，弹层内容会自己刷新 */
+function refreshSheetHost(){
+  var host=document.querySelector('.sheets-modal[id="stModalHost"], .sheets-modal');
+  if(!host||!App.modal.isOpen) return false;
+  var mbody=document.getElementById('mbody');
+  if(!mbody||!mbody.contains(host)) return false;
+  var p=App.proj.current&&App.proj.current();
+  var pid=(App.state&&App.state.sheetPid)||(p&&p.uid);
+  var proj=null;
+  (App.db.projects||[]).forEach(function(x){ if(!proj&&x.uid===pid) proj=x; });
+  if(!proj) return false;
+  App.sheets.pull(proj);
+  App.saveNow();
+  host.innerHTML=App.sheets.listHTML(proj);
+  return true;
+}
+App._refreshSheetHost=refreshSheetHost;
+/* 表格编辑弹层：大屏用，今日页详情里也能直接改 */
+App.action('proj.sheets', function(d){
+  var p=P.byId(d.id);
+  if(!p){ U.toast('项目不存在'); return; }
+  App.sheets.of(p);
+  App.state=App.state||{}; App.state.sheetPid=p.uid;
+  App.modal.open({
+    title:'表格 · '+p.name,
+    saveText:'完成',
+    body:'<div class="sheets-modal" id="stModalHost">'+App.sheets.listHTML(p)+'</div>',
+    onSave:function(){ App.sheets.pull(p); App.saveNow(); App.state.sheetPid=null; App.render(); }
+  });
+});
 App.action('proj.setcur', function(d){
   var r=App.slots.setCurrent(d.id);
   U.toast(r.msg||(r.ok?'ok':'失败'));
