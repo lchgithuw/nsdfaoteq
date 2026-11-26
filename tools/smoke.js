@@ -565,6 +565,22 @@ if(!m.projects[0].tree) throw new Error('tree migrate failed');
   S.clearCol(st5,st5.cols[0]);
   if(st5.rows[0].c[st5.cols[0].id]!=='') throw new Error('clearCol failed');
   console.log('sheet: clear row/col OK');
+
+  // 17. 列宽实时拖拽的索引：colgroup 第 0 个 <col> 是行号列，第 1 个才是第一个数据列
+  const spw=A.proj.byId(sp.uid);
+  const stw=S.blank(99);
+  spw.sheets=[stw];
+  stw.cols[0].w=200; stw.cols[1].w=180;
+  const hw=S.tableHTML(spw,stw);
+  const cg=(hw.match(/<colgroup>[\s\S]*?<\/colgroup>/)||[''])[0];
+  const colsIn=cg.match(/<col\b[^>]*>/g)||[];
+  if(colsIn.length!==stw.cols.length+2) throw new Error('colgroup count wrong: '+colsIn.length+' vs cols '+stw.cols.length);
+  /* 结构：行号列 + 每个数据列 + 操作列 */
+  if(colsIn[0].indexOf('st-idxw')<0) throw new Error('first <col> should be the row-number column');
+  if(colsIn[1].indexOf('200px')<0) throw new Error('second <col> should be the first data column (200px), got '+colsIn[1]);
+  if(colsIn[2].indexOf('180px')<0) throw new Error('third <col> should be the second data column (180px), got '+colsIn[2]);
+  if(colsIn[colsIn.length-1].indexOf('st-actw')<0) throw new Error('last <col> should be the row-action column');
+  console.log('sheet: colgroup index OK');
 })();
 console.log('SMOKE OK');
 

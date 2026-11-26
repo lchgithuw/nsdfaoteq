@@ -866,12 +866,13 @@ function ownerCtx(wrap){
   return ctx(d);
 }
 
-/* 实时改列宽：直接改 colgroup 里那一个 <col> 的 style.width（table-layout:fixed 下立即生效） */
+/* 实时改列宽：直接改 colgroup 里那一个 <col> 的 style.width（table-layout:fixed 下立即生效）
+   注意 colgroup 的第 0 个 <col> 是行号列（.st-idxw），第 1 个才是第一个数据列，所以 +1 */
 function setColWidth(tbl,st,col,w){
   if(!tbl) return;
   var idx=st.cols.indexOf(col);
   var cols=tbl.querySelectorAll('colgroup col');
-  if(idx>=0&&cols[idx]) cols[idx].style.width=w+'px';
+  if(idx>=0&&cols[idx+1]) cols[idx+1].style.width=w+'px';
 }
 /* 从 table → 表格数据：给 table 上挂过的 data-own */
 
@@ -926,7 +927,7 @@ function setColWidth(tbl,st,col,w){
     }
   }
   function endResize(){
-    if(!G) return;
+    if(!G||G.kind!=='size') return;   /* 排序拖动不走这里 */
     var moved=G.moved;
     G=null;
     document.body.classList.remove('st-col-resize','st-row-resize');
@@ -938,18 +939,23 @@ function setColWidth(tbl,st,col,w){
     var wrap=ownerOf(handle);
     var c=ownerCtx(wrap);
     if(!c) return false;
-    var isCol=handle.getAttribute('data-col')!==null&&handle.getAttribute('data-row')===null;
-    var idx,handleEl=null;
+    var isCol=handle.getAttribute('data-col')!==null&&!handle.closest('tbody');
+    var idx,handleEl=null,obj=null;
     if(isCol){
       var col=c.st.cols.filter(function(k){ return k.id===handle.getAttribute('data-col'); })[0];
       if(!col) return false;
       idx=c.st.cols.indexOf(col);
       handleEl=wrap.querySelector('th[data-col="'+col.id+'"]');
+      obj=col;
     }else{
-      var row=c.st.rows.filter(function(k){ return k.uid===handle.getAttribute('data-row'); })[0];
+      /* 行号格本身没有 data-row，往上找它所在的 tr */
+      var tr=handle.closest?handle.closest('tr[data-row]'):null;
+      var rid=tr?tr.getAttribute('data-row'):handle.getAttribute('data-row');
+      var row=c.st.rows.filter(function(k){ return k.uid===rid; })[0];
       if(!row) return false;
       idx=c.st.rows.indexOf(row);
       handleEl=wrap.querySelector('tr[data-row="'+row.uid+'"]');
+      obj=row;
     }
     var rects=[];
     if(isCol){
@@ -964,7 +970,7 @@ function setColWidth(tbl,st,col,w){
       });
     }
     if(!rects.length) return false;
-    G={kind:'sort',st:c.st,p:c.p,isCol:isCol,idx:idx,x0:x,y0:y,moved:false,rects:rects,wrap:wrap};
+    G={kind:'sort',st:c.st,p:c.p,isCol:isCol,idx:idx,obj:obj,x0:x,y0:y,moved:false,rects:rects,wrap:wrap};
     if(handleEl&&handleEl.classList) handleEl.classList.add('st-dragging');
     document.body.classList.add('st-sorting');
     return true;
@@ -990,16 +996,17 @@ function setColWidth(tbl,st,col,w){
     var s=G; G=null;
     document.body.classList.remove('st-sorting');
     Array.prototype.forEach.call(s.wrap.querySelectorAll('.st-hover,.st-dragging'),function(e){ e.classList.remove('st-hover','st-dragging'); });
-    if(!s.moved||!s.hoverId) return;
+    if(!s.moved||!s.hoverId||!s.obj) return;
+    /* hoverId 是「拖到的那个位置上的元素」，把它当前位置作为目标索引，移动的是被拖的元素 */
     var to=-1;
     if(s.isCol){
-      var col=s.st.cols.filter(function(k){ return k.id===s.hoverId; })[0];
-      to=col?s.st.cols.indexOf(col):-1;
-      if(!col||!SHEETS.colTo(s.st,col,to)) return;
+      var hoverCol=s.st.cols.filter(function(k){ return k.id===s.hoverId; })[0];
+      to=hoverCol?s.st.cols.indexOf(hoverCol):-1;
+      if(to<0||!SHEETS.colTo(s.st,s.obj,to)) return;
     }else{
-      var row=s.st.rows.filter(function(k){ return k.uid===s.hoverId; })[0];
-      to=row?s.st.rows.indexOf(row):-1;
-      if(!row||!SHEETS.rowTo(s.st,row,to)) return;
+      var hoverRow=s.st.rows.filter(function(k){ return k.uid===s.hoverId; })[0];
+      to=hoverRow?s.st.rows.indexOf(hoverRow):-1;
+      if(to<0||!SHEETS.rowTo(s.st,s.obj,to)) return;
     }
     if(App.saveNow) App.saveNow();
     rerender(s.p,s.st);
