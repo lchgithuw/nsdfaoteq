@@ -340,6 +340,19 @@ console.log('flow: no slot reset OK');
 if(typeof A.actions['data.export']!=='function') throw new Error('export action missing');
 if(typeof A.actions['data.export-text']!=='function') throw new Error('export-text action missing');
 console.log('flow: export actions OK');
+// 子项目关联
+const sp1=A.db.projects.filter(function(x){return !x.archived;})[0];
+const sp2=A.db.projects.filter(function(x){return !x.archived;})[1];
+A.actions['proj.detail']({id:sp1.uid});
+if(!/子项目（可多选）/.test(getEl('mbody').innerHTML)) throw new Error('subs field missing');
+const box=getEl('f_subs');
+A._onSave();
+sp1.subs=[sp2.uid];
+A.saveNow();
+if(A.proj.byId(sp1.uid).subs.indexOf(sp2.uid)<0) throw new Error('subs save failed');
+console.log('flow: subprojects OK');
+A.modal.close();
+
 
 
 

@@ -59,6 +59,7 @@ function row(p){
     +'<div class="pmain">'
     +'<div class="pname">'+U.esc(p.name)+' <span class="tag">'+U.esc(p.cat||'未分类')+'</span></div>'
     +'<div class="pnext">'+U.esc(P.next(p)||'未设置下一步')+'</div>'
+    +((p.subs||[]).length?'<div class="psubs">子项目：'+p.subs.map(function(uid){ var s=P.byId(uid); return s?'<span class="tag">'+U.esc(s.name)+'</span>':''; }).join(' ')+'</div>':'')
     +'<div class="pdate">'+((p.dateStart||p.dateEnd)?U.esc(p.dateStart||'—')+' 至 '+U.esc(p.dateEnd||'—'):'长期项目')+'</div>'
     +'<div class="meta">'+pr.done+'/'+pr.total+' 步 · 心态 '+(p.minds||[]).length+' · 思维 '+(p.models||[]).length+(p.entry?' · 入口：'+U.esc(p.entry):'')+'</div>'
     +'</div>'
@@ -123,12 +124,13 @@ function edit(id){
     {k:'outputs',label:'产出（要交的东西，一行一个：名称 | 完成标准）',type:'area',rows:3},
     {k:'cards',label:'这个项目用哪几张场景卡（可多选）',type:'checks',opts:App.db.methods.filter(function(x){return x.kind==='scene';}).map(function(x){ return {v:x.uid,label:(x.if||'').slice(0,26)}; })},
     {k:'minds',label:'关联心态（可多选）',type:'checks',opts:App.db.mindsets.map(function(m){ return {v:m.uid,label:m.name}; })},
-    {k:'models',label:'关联思维（可多选）',type:'checks',opts:App.db.models.map(function(m){ return {v:m.uid,label:m.name}; })}
+    {k:'models',label:'关联思维（可多选）',type:'checks',opts:App.db.models.map(function(m){ return {v:m.uid,label:m.name}; })},
+    {k:'subs',label:'子项目（可多选）',type:'checks',opts:App.db.projects.filter(function(x){ return !x.archived&&x.uid!==id; }).map(function(x){ return {v:x.uid,label:x.name}; })}
   ],{
     name:vals.name,cat:vals.cat,dateStart:vals.dateStart||'',dateEnd:vals.dateEnd||'',why:vals.why,entry:vals.entry,done:vals.done,
     acts:(vals.acts||[]).map(function(a){ return a.t; }).join('\n'),
     tree:vals.tree||(vals.tree0||{t:'',d:'',cur:0,items:[]}),
-    minds:vals.minds||[], models:vals.models||[], cards:vals.cards||[],
+    minds:vals.minds||[], models:vals.models||[], cards:vals.cards||[], subs:vals.subs||[],
     assets:(vals.assets||[]).map(function(a){ return a.t+(a.u?' | '+a.u:''); }).join('\n'),
     outputs:(vals.outputs||[]).map(function(a){ return a.t+(a.u?' | '+a.u:''); }).join('\n')
   },function(o){
@@ -158,6 +160,7 @@ function edit(id){
     p2.assets=(o.assets||'').split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(line){ var at=line.indexOf('|'); return at<0?{t:line,u:''}:{t:line.slice(0,at).trim(),u:line.slice(at+1).trim()}; });
     p2.outputs=(o.outputs||'').split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(line){ var at=line.indexOf('|'); return at<0?{t:line,u:''}:{t:line.slice(0,at).trim(),u:line.slice(at+1).trim()}; });
     p2.models=o.models||[];
+    p2.subs=(o.subs||[]).filter(function(id2){ return id2!==p2.uid; });
     // 新项目自动进候选；满了只提示，仍留在全部项目
     if(!id){
       var cr=App.slots.addCand(p2.uid);

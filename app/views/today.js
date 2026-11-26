@@ -262,6 +262,11 @@ function projCard(p){
   h+='<div class="pc-cell wide"><i>进度</i><span>'+pr.done+'/'+pr.total+' 步 · 完成标准：'+(p.done?U.esc(p.done):'<em>未写</em>')+'</span></div>';
   h+='</div>';
   // 心态 / 思维 放在卡最下方
+  if((p.subs||[]).length){
+    h+='<div class="pc-subs"><i>子项目</i>'+p.subs.map(function(uid){
+      var s=P.byId(uid); return s?'<span class="tag">'+U.esc(s.name)+'</span>':'';
+    }).join(' ')+'</div>';
+  }
   h+='<div class="pc-bottom">';
   h+='<div class="pc-chips"><i>心态</i>'+(minds.length?minds.map(function(m){ return '<span class="chip chip-mind" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join(''):'<span class="muted">无</span>')+'</div>';
   h+='<div class="pc-chips"><i>思维</i>'+(models.length?models.map(function(m){ return '<span class="chip chip-model" title="'+U.esc(m.one||'')+'">'+U.esc(m.name)+'</span>'; }).join(''):'<span class="muted">无</span>')+'</div>';

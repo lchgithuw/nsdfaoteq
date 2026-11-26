@@ -248,7 +248,8 @@ App.migrate = function(d){
     p.goals=Array.isArray(p.goals)?p.goals:[];
     p.learned=p.learned||'';
     p.dateStart=p.dateStart||'';
-    p.dateEnd=p.dateEnd||''; p.stages=p.stages||[]; p.stage=p.stage||0;
+    p.dateEnd=p.dateEnd||'';
+    p.subs=Array.isArray(p.subs)?p.subs:[]; p.stages=p.stages||[]; p.stage=p.stage||0;
   if(!p.tree){
     p.tree={t:p.name||'项目',d:p.why||'',cur:0,items:(p.stages||[]).map(function(st){
       return {t:st.t||'',d:st.d||'',cur:0,items:[]};
