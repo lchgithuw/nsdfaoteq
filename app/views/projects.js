@@ -195,9 +195,17 @@ App.action('proj.cand-del', function(d){
   App.render();
 });
 App.action('proj.open', function(d){
-  var p=P.byId(d.id); if(!p){ U.toast('项目不存在'); return; }
-  App.slots.setCurrent(d.id);   // 进入今日在跑并设为当前
+  var p=P.byId(d.id);
+  if(!p){ U.toast('项目不存在'); return; }
+  var db=App.db;
+  // 尝试进今日槽，满了不强求；无论如何都切到该项目
+  if(db.daySlots.indexOf(d.id)<0 && db.daySlots.length<App.LIMITS.day){ db.daySlots.push(d.id); }
+  db.cands=(db.cands||[]).filter(function(x){ return x!==d.id; });
+  db.current=d.id;
+  App.saveNow();
+  U.toast('已切到：'+(p.name||'项目'));
   App.go('today');
+  setTimeout(function(){ App.render(); },30);
 });
 App.action('proj.tab', function(d){ App.state.projTab=d.v; App.render(); });
 App.action('proj.new', function(){ edit(); });
