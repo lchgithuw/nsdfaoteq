@@ -17,8 +17,12 @@ function modeBanner(){
 V.render = function(){
   var db=App.db;
   var inbox=db.inbox.filter(function(x){ return !x.done; }).length;
+  // 入口小按钮：默认按设备能力选（电脑→下载，手机→分享，都不行→文本）
+  var canShareFile=false;
+  try{ canShareFile=!!(window.File&&navigator.share)&&(!navigator.canShare||navigator.canShare({files:[new File([new Blob(['{}'])],'x.json',{type:'application/json'})]})); }catch(e){}
   return '<div class="pagehead"><h2>数据</h2></div>'+modeBanner()
     +'<section class="sect"><h3>备份 / 迁移</h3>'
+    +'<div class="cap"><button data-act="data.export" data-arg="'+(canShareFile?'share':'download')+'"><b>导出 JSON（'+(canShareFile?'分享':'下载')+'）</b></button></div>'
     +'<div class="cap"><button data-act="data.export" data-arg="download">导出下载</button>'
     +'<button data-act="data.export" data-arg="share">导出并分享（手机）</button>'
     +'<button data-act="data.export" data-arg="text">导出文本（万能兜底）</button></div>'
@@ -49,43 +53,47 @@ App.action('data.set-rw', function(){
   U.toast('已切换到读写模式（新字段 '+App.LS+'）');
   App.render();
 });
+/* 导出：how = 'download' | 'share' | 'text'，显式传参绝不猜 */
+function doDownload(txt,name){
+  try{
+    var blob=new Blob([txt],{type:'application/json'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download=name; a.rel='noopener';
+    a.style.display='none';
+    document.body.appendChild(a);
+    a.click();                      // 同步，必须在用户点击栈里
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); a.remove(); }catch(e){} },1500);
+    setTimeout(function(){ try{ a.remove(); }catch(e){} },2000);
+    return true;
+  }catch(e){}
+  // 兜底：data: URI 新窗口（file:// 下部分浏览器支持右键另存）
+  try{
+    var durl='data:application/json;charset=utf-8,'+encodeURIComponent(txt);
+    var w=window.open(durl,'_blank');
+    if(w){ U.toast('已在新窗口打开，右键另存为'); return true; }
+  }catch(e){}
+  return false;
+}
+function doShare(txt,name){
+  try{
+    var file=new File([new Blob([txt],{type:'application/json'})],name,{type:'application/json'});
+    if(navigator.canShare&&!navigator.canShare({files:[file]})) return false;
+    navigator.share({files:[file],title:name})
+      .then(function(){ U.toast('已分享'); })
+      .catch(function(err){ if(!err||err.name!=='AbortError') U.toast('分享未完成，可用「导出下载」或「导出文本」'); });
+    return true;                    // 同步调用，保住用户手势
+  }catch(e){ return false; }
+}
 App.action('data.export', function(d){
   var name='brensheng-'+U.todayKey()+'.json';
   var txt=JSON.stringify(App.db,null,1);
-  // 默认：有分享能力（手机）用分享，否则下载
-  var canShareFile=!!(window.File&&navigator.share&&(function(){ try{ return !navigator.canShare||navigator.canShare({files:[new File([new Blob([txt])],name,{type:'application/json'})]}); }catch(e){ return false; } })());
-  var how=(d&&d.arg)||(canShareFile?'share':'download');
-  if(how==='text'){ App.actions['data.export-text'](); return; }
-  var blob=null;
-  try{ blob=new Blob([txt],{type:'application/json'}); }catch(e){}
-  // 1) 分享：iOS/安卓最可靠，可存到「文件」或发微信（同步调用，保住用户手势）
-  if(blob&&window.File&&navigator.share){
-    try{
-      var file=new File([blob],name,{type:'application/json'});
-      if(!navigator.canShare||navigator.canShare({files:[file]})){
-        navigator.share({files:[file],title:name}).then(function(){ U.toast('已分享'); })
-          .catch(function(err){
-            // 用户取消不算失败；其他错误回落到下载
-            if(!err||err.name!=='AbortError'){ setTimeout(function(){ App.actions['data.export']({arg:'download'}); },0); }
-          });
-        return;
-      }
-    }catch(e){}
+  var how=(d&&d.arg)||'download';
+  if(how==='share'){
+    if(doShare(txt,name)) return;
+    U.toast('本机不支持分享文件，改用下载');
   }
-  // 2) 下载：桌面 / 安卓 Chrome（同步触发 a.click）
-  if(blob){
-    try{
-      var url=URL.createObjectURL(blob);
-      var a=document.createElement('a');
-      a.href=url; a.download=name; a.rel='noopener';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){ try{ URL.revokeObjectURL(url); a.remove(); }catch(e){} },1500);
-      U.toast('已开始下载 '+name);
-      return;
-    }catch(e){}
-  }
-  // 3) 兜底：显示文本，可长按复制
+  if(how!=='text'&&doDownload(txt,name)){ U.toast('已开始下载 '+name); return; }
   App.actions['data.export-text']();
 });
 App.action('data.export-text', function(){
