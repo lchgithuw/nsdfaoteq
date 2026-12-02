@@ -9,3 +9,5 @@ brensheng-*.json
 
 # 本地仓库备份
 backup/
+tools/*.txt
+*.tmp
