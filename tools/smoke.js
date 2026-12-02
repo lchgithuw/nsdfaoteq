@@ -376,6 +376,27 @@ A.modal.close();
 
 // 导图收起/展开需真实 canvas，改由浏览器验证
 
+// ===== 多导图（一个项目可以挂多张思维导图）=====
+{
+  const pm = A.db.projects.filter(p=>p.uid===A.state.current)[0] || A.db.projects[0];
+  const list0 = A.mmp.list(pm);
+  if(!list0.length) throw new Error('mmp: 老数据没有生成 maps');
+  if(!pm.mmId || !list0.some(m=>m.uid===pm.mmId)) throw new Error('mmp: mmId 未设置');
+  const firstUid = list0[0].uid, firstItems = list0[0].items.length;
+  const t2 = A.mmp.add(pm, '收入结构');
+  pm.mmId = t2.uid;
+  if(A.mmp.list(pm).length!==2) throw new Error('mmp: 加第二张失败');
+  if(A.mmp.cur(pm).uid!==t2.uid) throw new Error('mmp: 切换失败');
+  if(pm.tree.uid!==firstUid) throw new Error('mmp: p.tree 被覆盖');
+  A.mmp.remove(pm, t2.uid);
+  if(A.mmp.list(pm).length!==1 || A.mmp.list(pm)[0].items.length!==firstItems) throw new Error('mmp: 删除后第一张数据丢失');
+  if(A.mmp.remove(pm, A.mmp.list(pm)[0].uid)!==false) throw new Error('mmp: 允许删最后一张');
+  const m2 = A.migrate(JSON.parse(JSON.stringify(A.db)));
+  const pm2 = m2.projects.filter(p=>p.uid===pm.uid)[0];
+  if(!Array.isArray(pm2.maps) || pm2.maps.length!==1 || pm2.tree.uid!==pm2.maps[0].uid) throw new Error('mmp: 重复迁移不稳定');
+  console.log('mmp: 多导图 OK（加/切/删/迁移稳定）');
+}
+
 
 
 

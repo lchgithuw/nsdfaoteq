@@ -284,6 +284,7 @@ function projCard(p){
 /* ---------- 中间区：详情 + 笔记 ---------- */
 function detailView(p){
   var db=App.db;
+  var curMap=(App.mmp&&App.mmp.cur)?App.mmp.cur(p):p.tree;
   var key=U.todayKey()+':'+p.uid;
   var note=(db.notes&&db.notes[key])||'';
   var ms=(db.methods||[]).filter(function(m){ return m.kind==='scene'; });
@@ -293,13 +294,14 @@ function detailView(p){
   var models=(p.models||[]).map(function(id){ return (db.models||[]).filter(function(x){ return x.uid===id; })[0]; }).filter(Boolean);
   var path=insidePath(p);
   var leaf=path[path.length-1];
-  var stageTotal=(p.tree&&p.tree.items)?p.tree.items.length:0;
-  var stageIdx=(p.tree&&p.tree.items)?((p.tree.cur||0)+1):0;
+  var stageTotal=(curMap&&curMap.items)?curMap.items.length:0;
+  var stageIdx=(curMap&&curMap.items)?((curMap.cur||0)+1):0;
   var acts=p.acts||[], actsDone=acts.filter(function(x){ return x.done; }).length;
 
   var h='<section class="detailview">';
   // 3 当前
   h+='<div class="dv-block"><h4>当前</h4>';
+  h+='<p class="muted">'+(curMap?U.esc(curMap.t||'导图'):'')+'</p>';
   h+='<p>'+(p.treeCurName?'<span class="curdot">●</span> <b>'+U.esc(p.treeCurName)+'</b>':'<em>未标记</em>')+'</p>';
   h+='</div>';
 
@@ -317,8 +319,9 @@ function detailView(p){
   }else h+='<p><em>无</em></p>';
   h+='</div>';
 
-  // 5 流程（可编辑思维导图）
+  // 5 流程（可编辑思维导图，一个项目可挂多张）
   h+='<div class="dv-block dv-flow"><h4>流程</h4>'
+    +mapTabs(p)
     +'<div class="mm-tools">'
     +'<button class="markbtn" data-act="today.mm-mark" data-id="'+p.uid+'">标记当前</button>'
     +'<button data-act="today.mm-locate" data-id="'+p.uid+'">定位到当前</button>'
@@ -352,6 +355,20 @@ function detailView(p){
   h+='</section>';
   return h;
 }
+/* ---------- 多张导图的切换条 ---------- */
+function mapTabs(p){
+  var arr=(App.mmp&&App.mmp.list)?App.mmp.list(p):(p.tree?[p.tree]:[]);
+  var h='<div class="mmtabs">';
+  arr.forEach(function(m){
+    var on=m.uid===p.mmId;
+    h+='<button class="mmtab'+(on?' on':'')+'" data-act="today.mm-switch" data-id="'+p.uid+'" data-m="'+m.uid+'">'+U.esc(m.t||'导图')+'</button>';
+  });
+  h+='<button class="mmtab add" data-act="today.mm-add" data-id="'+p.uid+'">+ 新导图</button>'
+    +'<button class="mmtab ghost" data-act="today.mm-rename" data-id="'+p.uid+'">改名</button>'
+    +(arr.length>1?'<button class="mmtab ghost" data-act="today.mm-del" data-id="'+p.uid+'">删这张</button>':'')
+    +'</div>';
+  return h;
+}
 /* ---------- 流程（思维导图） ---------- */
 function flowPanel(p){
   var cur=(p.treeCur)||'';
@@ -363,6 +380,7 @@ function flowPanel(p){
     +'<button data-act="today.mm-locate" data-id="'+p.uid+'">定位到当前</button>'
     +'<button data-act="today.mm-fit" data-id="'+p.uid+'">适应窗口</button>'
     +'</div></div>';
+  h+=mapTabs(p);
   h+='<div id="mmHost" class="mm-host"></div>';
   if(p.treeCurName) h+='<div class="fp-cur">当前执行：<b>'+U.esc(p.treeCurName)+'</b> <button data-act="today.mm-mark" data-id="'+p.uid+'">重新标记</button></div>';
   h+='</section>';
@@ -435,8 +453,9 @@ V.bind = function(){
   try{ var c0=document.createElement('canvas'); canvasOk=!!(c0&&c0.getContext&&c0.getContext('2d')); }catch(e){}
   if(host&&App.mindmap&&canvasOk){
     var p=P.current();
-    if(p&&p.tree){
-      App.mm=App.mindmap(host,{ root:p.tree, currentId:p.treeCur||null,
+    var curMap=(p&&App.mmp)?App.mmp.cur(p):(p?p.tree:null);
+    if(p&&curMap){
+      App.mm=App.mindmap(host,{ root:curMap, currentId:p.treeCur||null,
         onSelect:function(n){ App.state.mmSel=n.uid; } });
       if(p.treeCur) setTimeout(function(){ if(App.mm) App.mm.focusOn(p.treeCur); },120);
     }else if(host){
@@ -565,11 +584,47 @@ App.action('today.slot-remove', function(d){
 });
 App.action('today.mm-edit', function(d){
   var p=P.byId(d.id); if(!p) return;
-  App.mmEditor.open(p, function(){ App.render(); });
+  if(App.mmp&&App.mmp.cur) p.tree=App.mmp.cur(p)||p.tree;
+  App.mmEditor.open(p, function(){ if(App.mmp&&App.mmp.cur) p.tree=App.mmp.cur(p)||p.tree; App.render(); });
+});
+App.action('today.mm-switch', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  App.mmp.list(p);
+  if(!App.mmp.get(p,d.m)) return;
+  p.mmId=d.m;
+  App.mmp.set(p,App.mmp.cur(p));
+  App.saveNow(); App.render();
+});
+App.action('today.mm-add', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  App.form.open('新建导图',[{k:'t',label:'导图名称（如：流程 / 收入结构 / 项目地图）'}],{t:'导图 '+((App.mmp.list(p).length)+1)},function(o){
+    var name=(o.t||'').trim()||('导图 '+(App.mmp.list(p).length+1));
+    var tree=App.mmp.add(p,name);
+    p.mmId=tree.uid;
+    App.saveNow(); App.render(); U.toast('已新建导图：'+name);
+  });
+});
+App.action('today.mm-rename', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  var m=App.mmp.cur(p); if(!m) return;
+  App.form.open('导图改名',[{k:'t',label:'导图名称'}],{t:m.t||''},function(o){
+    var v=(o.t||'').trim(); if(!v) return;
+    App.mmp.rename(p,m.uid,v); App.saveNow(); App.render();
+  });
+});
+App.action('today.mm-del', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  var arr=App.mmp.list(p); if(arr.length<=1){ U.toast('至少保留一张导图'); return; }
+  var m=App.mmp.cur(p); if(!m) return;
+  App.modal.open({title:'删除导图',body:'<p>确定删除导图「'+U.esc(m.t||'')+'」？里面的节点会一起删除。</p>',
+    saveText:'删除',
+    onSave:function(){ App.mmp.remove(p,m.uid); App.saveNow(); App.render(); U.toast('已删除'); }
+  });
 });
 App.action('today.mm-export', function(d){
-  var p=P.byId(d.id); if(!p||!p.tree) return;
-  var txt=JSON.stringify(p.tree,null,2);
+  var p=P.byId(d.id); if(!p) return;
+  var m=App.mmp.cur(p); if(!m) return;
+  var txt=JSON.stringify(m,null,2);
   try{ if(navigator.clipboard) navigator.clipboard.writeText(txt); }catch(e){}
   App.modal.open({title:'导图 JSON（已复制）',body:'<pre class="cardpre">'+U.esc(txt)+'</pre>'});
 });
@@ -598,13 +653,14 @@ App.action('today.mm-mark', function(d){
   var p=P.byId(d.id); if(!p) return;
   var uid=App.state.mmSel;
   if(!uid){ U.toast('先在流程里点选一个节点'); return; }
+  var map=App.mmp.cur(p)||p.tree;
   var hit=null;
-  (function walk(n){ if(!n) return; if(n.uid===uid) hit=n; (n.items||[]).forEach(walk); })(p.tree);
+  (function walk(n){ if(!n) return; if(n.uid===uid) hit=n; (n.items||[]).forEach(walk); })(map);
   if(!hit){ U.toast('节点没找到'); return; }
   p.treeCur=uid; p.treeCurName=hit.t||'';
   App.state.mmSel=null;
   App.saveNow();
-  if(App.mm){ App.mm.refresh(p.tree,uid); App.mm.focusOn(uid); }
+  if(App.mm){ App.mm.refresh(map,uid); App.mm.focusOn(uid); }
   App.render();
   U.toast('已标记当前：'+(hit.t||''));
 });
@@ -648,7 +704,7 @@ App.action('today.advance-level', function(d){
 });
 App.action('today.stage', function(d){
   var p=P.current(); if(!p) return;
-  if(p.tree&&p.tree.items){ p.tree.cur=+d.i||0; }
+  if(p.tree&&p.tree.items){ (App.mmp?App.mmp.set(p,p.tree):0); p.tree.cur=+d.i||0; }
   p.stage=+d.i||0;
   App.saveNow(); App.render();
 });
@@ -695,7 +751,7 @@ App.action('today.inbox-to-next', function(d){
   if(!it) return;
   if(!p){ U.toast('没有当前项目'); return; }
   p.next=it.t;
-  if(p.tree){ p.tree.d=it.t; }
+  if(p.tree){ (App.mmp?App.mmp.set(p,p.tree):0); p.tree.d=it.t; }
   it.done=true;
   App.saveNow(); App.render(); U.toast('已设为当前项目下一步');
 });

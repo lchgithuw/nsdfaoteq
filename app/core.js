@@ -255,6 +255,16 @@ App.migrate = function(d){
       return {t:st.t||'',d:st.d||'',cur:0,items:[]};
     })};
   }
+  /* 多导图：老数据只有 p.tree，统一整理成 p.maps，p.mmId 指向当前那张 */
+  (function(){
+    if(!Array.isArray(p.maps)) p.maps=(p.tree&&typeof p.tree==='object')?[p.tree]:[];
+    p.maps=p.maps.filter(function(x){ return x&&typeof x==='object'; });
+    if(!p.maps.length) p.maps.push(p.tree&&typeof p.tree==='object'?p.tree:{t:p.name||'项目',d:p.why||'',cur:0,items:[]});
+    p.maps.forEach(function(m){ if(!m.uid) m.uid=U.uid('n'); });
+    if(!p.mmId||!p.maps.some(function(x){ return x.uid===p.mmId; })) p.mmId=p.maps[0].uid;
+    p.tree=p.maps[0];
+    if(!(p.treeCur&&typeof p.treeCur==='string')) p.treeCur='';
+  })();
   (function ensureUid(node){
     if(!node.uid) node.uid=U.uid('n');
     (node.items||[]).forEach(ensureUid);
@@ -264,6 +274,17 @@ App.migrate = function(d){
     node.cur=Math.max(0,Math.min(node.cur||0,Math.max(0,node.items.length-1)));
     node.items.forEach(fix);
   })(p.tree);
+  p.maps.forEach(function(m){
+    (function ensureUid(node){
+      if(!node.uid) node.uid=U.uid('n');
+      (node.items||[]).forEach(ensureUid);
+    })(m);
+    (function fix2(node){
+      node.items=node.items||[];
+      node.cur=Math.max(0,Math.min(node.cur||0,Math.max(0,node.items.length-1)));
+      node.items.forEach(fix2);
+    })(m);
+  });
     if(!p.next){ var a=p.acts.filter(function(x){ return !x.done; })[0]; p.next=a?a.t:''; }
     if(p.sheets==null) p.sheets=[];
     if(!Array.isArray(p.sheets)) p.sheets=[];
@@ -713,6 +734,54 @@ App.help = {
       onSave:function(){ App.db.meta.onboarded=true; App.saveNow(); }
     });
   }
+};
+
+App.mmp = App.mmp || {};   /* 多导图：一个项目可以挂多张思维导图 */
+App.mmp.list = function(p){
+  if(!p) return [];
+  if(!Array.isArray(p.maps)){   /* 兼容：老数据的单张 p.tree 自动转成第一张 */
+    p.maps=[];
+    if(p.tree&&typeof p.tree==='object'){ p.tree.uid=p.tree.uid||U.uid('n'); p.maps.push(p.tree); }
+    if(!p.mmId&&p.maps.length) p.mmId=p.maps[0].uid;
+  }
+  return p.maps;
+};
+App.mmp.get = function(p,uid){
+  var arr=App.mmp.list(p);
+  for(var i=0;i<arr.length;i++){ if(arr[i].uid===uid) return arr[i]; }
+  for(var j=0;j<arr.length;j++){ if(arr[j].__id===uid) return arr[j]; }
+  return arr[0]||null;
+};
+App.mmp.cur = function(p){ return p?App.mmp.get(p,p.mmId):null; };
+App.mmp.set = function(p,tree){   /* 把编辑后的树写回对应位置（不会被旧 p.tree 覆盖） */
+  App.mmp.list(p);
+  var arr=p.maps;
+  if(!tree) return;
+  for(var i=0;i<arr.length;i++){ if(arr[i].uid===tree.uid){ arr[i]=tree; break; } }
+  if(arr.indexOf(tree)<0 && tree.__id){
+    for(var j=0;j<arr.length;j++){ if(arr[j].uid===tree.__id){ tree.uid=tree.__id; delete tree.__id; arr[j]=tree; break; } }
+  }
+  p.tree=p.maps[0]||null;
+  p.treeCur=(p.tree&&p.tree.cur&&p.tree.items&&p.tree.items[p.tree.cur])?p.tree.items[p.tree.cur].uid:'';
+  p.treeCurName=(p.tree&&p.tree.cur&&p.tree.items&&p.tree.items[p.tree.cur])?p.tree.items[p.tree.cur].t:'';
+};
+App.mmp.add = function(p,name){
+  var arr=App.mmp.list(p);
+  var tree={uid:U.uid('n'),t:(name||('导图 '+(arr.length+1))),d:'',cur:0,items:[]};
+  arr.push(tree);
+  if(!p.mmId) p.mmId=tree.uid;
+  return tree;
+};
+App.mmp.remove = function(p,uid){
+  var arr=App.mmp.list(p);
+  if(arr.length<=1) return false;
+  p.maps=arr.filter(function(x){ return x.uid!==uid; });
+  if(p.mmId===uid) p.mmId=p.maps[0].uid;
+  App.mmp.set(p,p.maps[0]);
+  return true;
+};
+App.mmp.rename = function(p,uid,name){
+  var t=App.mmp.get(p,uid); if(t) t.t=name;
 };
 
 App.action('mm-fit-form', function(d){

@@ -131,14 +131,14 @@ function edit(id){
   ],{
     name:vals.name,cat:vals.cat,dateStart:vals.dateStart||'',dateEnd:vals.dateEnd||'',why:vals.why,entry:vals.entry,done:vals.done,
     acts:(vals.acts||[]).map(function(a){ return a.t; }).join('\n'),
-    tree:vals.tree||(vals.tree0||{t:'',d:'',cur:0,items:[]}),
+    tree:App.mmp?App.mmp.cur(vals):(vals.tree||(vals.tree0||{t:'',d:'',cur:0,items:[]})),
     minds:vals.minds||[], models:vals.models||[], cards:vals.cards||[], subs:vals.subs||[],
     assets:(vals.assets||[]).map(function(a){ return a.t+(a.u?' | '+a.u:''); }).join('\n'),
     outputs:(vals.outputs||[]).map(function(a){ return a.t+(a.u?' | '+a.u:''); }).join('\n')
   },function(o){
     var p2=id?P.byId(id):null;
     if(!p2){
-      p2={uid:U.uid('p'),name:'',cat:'',why:'',entry:'',next:'',done:'',acts:[],minds:[],archived:false,stages:[],tree:null,refs:[],src:'手动创建'};
+      p2={uid:U.uid('p'),name:'',cat:'',why:'',entry:'',next:'',done:'',acts:[],minds:[],archived:false,stages:[],tree:null,maps:[],mmId:'',refs:[],src:'手动创建'};
       App.db.projects.push(p2);
     }
     p2.name=o.name.trim()||'未命名项目';
@@ -154,9 +154,16 @@ function edit(id){
     tree.t=tree.t||p2.name;
     tree.items=(tree.items||[]).map(function(x){ return x; });
     tree.cur=Math.min(tree.cur||0,Math.max(0,tree.items.length-1));
-    p2.tree=tree;
-    p2.stages=tree.items.map(function(x){ return {t:x.t,d:x.d}; });
-    p2.stage=tree.cur;
+    /* 多导图：只更新「当前那张」，其余导图原样保留（老数据通过 App.mmp.list 自动补齐） */
+    var maps=App.mmp?App.mmp.list(p2):[];
+    var curMap=maps.filter(function(m){ return m.uid===p2.mmId; })[0]||maps[0];
+    if(curMap){
+      if(!tree.uid) tree.uid=curMap.uid;
+      App.mmp.set(p2,tree);
+    }else{ p2.tree=tree; }
+    p2.tree=App.mmp?App.mmp.cur(p2):p2.tree;
+    p2.stages=(p2.tree.items||[]).map(function(x){ return {t:x.t,d:x.d}; });
+    p2.stage=p2.tree.cur;
     p2.minds=o.minds||[];
     p2.cards=o.cards||[];
     p2.assets=(o.assets||'').split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(line){ var at=line.indexOf('|'); return at<0?{t:line,u:''}:{t:line.slice(0,at).trim(),u:line.slice(at+1).trim()}; });

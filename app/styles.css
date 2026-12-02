@@ -611,6 +611,14 @@ textarea{resize:vertical}
 .mm-tools{display:flex;gap:8px;margin:0 0 10px}
 .mm-tools button{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:3px 10px}
 .mm-tools button:hover{color:var(--accent);border-color:var(--accent)}
+/* 多导图切换条 */
+.mmtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}
+.mmtab{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:14px;padding:3px 12px;background:transparent;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmtab:hover{color:var(--accent);border-color:var(--accent)}
+.mmtab.on{color:#0f1a12;background:#3ddc84;border-color:#3ddc84;font-weight:700}
+.mmtab.on:hover{color:#0f1a12}
+.mmtab.add{border-style:dashed}
+.mmtab.ghost{opacity:.75}
 .dv-flow .mm-host{height:400px}
 .mme{display:grid;grid-template-rows:auto 1fr;gap:0;height:70vh}
 .mme-bar{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 10px;border-bottom:1px solid var(--line)}
