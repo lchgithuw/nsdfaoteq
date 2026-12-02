@@ -25,17 +25,9 @@ App.mindmap = function(host, opts){
   var collapsed={};
   // 节点文字展开状态：长文本默认折行夹到 3 行，点一下展开/收起。
   // 必须在 build() 首次调用之前就存在——size() 会读 wrapped[uid]。
-  // 以前这行声明写在文件末尾，且中途被一段「文字缓存」代码用同名变量覆盖，
-  // 结果 build 拿到 undefined 直接抛错，整张图画不出来（见提交说明）。
+  // （以前这行写在文件末尾又被同名变量覆盖，导致整张图渲染崩溃。）
   var wrapped={};
-  // 浏览模式下点中节点后浮出的小操作条：递归展开 / 递归收起这一支
-  var selBar=document.createElement('div');
-  selBar.className='mm-selbar';
-  selBar.style.display='none';
-  selBar.innerHTML='<button type="button" class="mm-selbtn" data-mm-sel="expand">递归展开子节点</button>'
-    +'<button type="button" class="mm-selbtn" data-mm-sel="collapse">递归收起子节点</button>'
-    +'<button type="button" class="mm-selx" data-mm-sel="close" title="取消选中（Esc）">×</button>';
-  stage.appendChild(selBar);
+  // 「递归展开 / 递归收起」不再浮在画布上，改为推给面板工具栏（见 onSelect / onSelState）
   var selectedId=null;
   var currentId=opts.currentId||null;
   var drag=null;
@@ -437,14 +429,14 @@ App.mindmap = function(host, opts){
     if(!target) return false;
     var has=false;
     walkBranch(target,function(n){ if(kids(n).length){ collapsed[n.uid]=true; has=true; } });
-    build(); draw(); syncSelBar();
+    build(); draw(); emitSel();
     return has;
   }
   function expandBranch(uid){
     var target=uid?findNode(uid):null;
     if(!target) return false;
     walkBranch(target,function(n){ delete collapsed[n.uid]; });
-    build(); draw(); syncSelBar();
+    build(); draw(); emitSel();
     return true;
   }
   function findNode(uid){
@@ -453,71 +445,38 @@ App.mindmap = function(host, opts){
     return hit;
   }
 
-  /* ---------- 选中节点的小操作条 ---------- */
-  function rectOf(uid){
-    for(var i=0;i<layout.length;i++){ if(layout[i].n.uid===uid) return layout[i]; }
-    return null;
-  }
+  /* ---------- 选中节点：状态推给面板固定按钮（画布上不再画任何浮动控件） ---------- */
   function selectedNode(){ return selectedId?findNode(selectedId):null; }
+  function selInfo(){
+    var sn=selectedNode();
+    if(!sn) return {sel:false,uid:'',name:'',hasKids:false,canExpand:false,canCollapse:false};
+    var hasKids=kids(sn).length>0;
+    // 这一支下面还有没收起的节点 → 能「递归收起」；还有收起着且展开了的 → 能「递归展开」
+    var anyOpen=false, anyClosed=false;
+    (function w(n){
+      kids(n).forEach(function(k){
+        if(collapsed[k.uid]) anyClosed=true;
+        else{ anyOpen=true; w(k); }
+      });
+    })(sn);
+    return {sel:true,uid:sn.uid,name:nodeText(sn),hasKids:hasKids,anyOpen:anyOpen,anyClosed:anyClosed,
+            canExpand:hasKids&&anyClosed, canCollapse:hasKids&&anyOpen};
+  }
+  function emitSel(){
+    if(opts.onSelState){ try{ opts.onSelState(selInfo()); }catch(err){} }
+  }
   function select(uid){
     selectedId=uid||null;
-    if(!selectedId){ selBar.style.display='none'; draw(); return; }
-    // 选中的节点被收起时一起藏起来，避免按钮作用在一个看不见的节点上
     var sn=selectedNode();
-    if(!sn){ selectedId=null; selBar.style.display='none'; draw(); return; }
-    draw(); syncSelBar();
+    if(selectedId&&!sn) selectedId=null;
+    draw(); emitSel();
   }
-  function syncSelBar(){
-    if(!selectedId){ selBar.style.display='none'; return; }
-    var r=rectOf(selectedId);
-    var sn=selectedNode();
-    if(!r||!sn){
-      // 不在画面上（被上级收起了）：保持选中，但先藏起来
-      selBar.style.display='none';
-      return;
-    }
-    var s=w2s(r.x,r.y);
-    if(s.x<-200||s.x>W+200||s.y<-80||s.y>H+80){ selBar.style.display='none'; return; }
-    // 按钮文字带上节点名，点之前就知道作用在哪一支上
-    var t=nodeText(sn), short=t.length>8?t.slice(0,8)+'…':t;
-    var be=selBar.querySelector('[data-mm-sel=expand]'), bc=selBar.querySelector('[data-mm-sel=collapse]');
-    if(be) be.textContent='递归展开「'+short+'」子节点';
-    if(bc) bc.textContent='递归收起「'+short+'」子节点';
-    selBar.title=t;
-    var hasKids=kids(sn).length>0;
-    // 这一支下面还有没有「没收起」的节点决定「递归收起」能不能点；
-    // 还有「收起着」的节点决定「递归展开」能不能点
-    var anyOpen=false, anyClosed=false;
-    (function w(n,d){
-      if(collapsed[n.uid]) anyClosed=true;
-      kids(n).forEach(function(k){ if(!collapsed[k.uid]) anyOpen=true; w(k,d+1); });
-    })(sn,0);
-    if(be){ be.style.display=hasKids?'':'none'; be.disabled=!hasKids||!anyClosed; }
-    if(bc){ bc.style.display=hasKids?'':'none'; bc.disabled=!hasKids||!anyOpen; }
-    selBar.style.display='flex';
-    // 节点在左、按钮在右，连线方向一致
-    var leftPx=s.x+Math.max(0,(r.w*camera.z)/2+10);
-    if(leftPx>W-300) leftPx=s.x-Math.min(W-40,300);   // 靠右边缘时翻到左边
-    selBar.style.left=Math.max(6,leftPx)+'px';
-    selBar.style.top=Math.max(4,Math.min(H-40,s.y-16))+'px';
-  }
-  selBar.addEventListener('mousedown',function(e){ e.stopPropagation(); });  // 别被画布的拖拽逻辑吃掉
-  selBar.addEventListener('click',function(e){
-    var b=e.target&&e.target.closest?e.target.closest('[data-mm-sel]'):null;
-    if(!b) return;
-    e.preventDefault(); e.stopPropagation();
-    var act=b.getAttribute('data-mm-sel');
-    if(act==='close'){ select(null); return; }
-    if(!selectedId) return;
-    if(act==='expand') expandBranch(selectedId);
-    else if(act==='collapse') collapseBranch(selectedId);
-  });
-  window.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&selectedId&&selBar.style.display!=='none'){ select(null); }
-  });
-  // 缩放/平移、折叠、点选之后，操作条位置都要跟着走
+  // 缩放/平移只是重画，不动选中状态
   var drawRaw=draw;
-  draw=function(){ drawRaw(); try{ syncSelBar(); }catch(err){} };
+  draw=function(){ drawRaw(); };
+  window.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&selectedId){ select(null); }
+  });
 
   return {
     collapseBranch:collapseBranch,
@@ -527,6 +486,10 @@ App.mindmap = function(host, opts){
     fit:fit,
     focusOn:focusOn,
     getSelected:function(){ return selectedId; },
+    getSelInfo:selInfo,
+    collapseSelected:function(){ return selectedId?collapseBranch(selectedId):false; },
+    expandSelected:function(){ return selectedId?expandBranch(selectedId):false; },
+    clearSelection:function(){ select(null); },
     nodeCount:function(){ return layout.length; }
   };
 };

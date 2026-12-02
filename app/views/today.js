@@ -60,6 +60,24 @@ function mmFullOff(){
   if(fb) fb.textContent='全屏';
 }
 
+/* 面板上的固定按钮：根据当前点中的节点亮起/变灰（画布上不放任何浮动控件） */
+function syncMmButtons(st){
+  var eb=U.$('mmSelAll'), cb=U.$('mmSelNone');
+  var info=st;
+  if(!info&&App.mm&&App.mm.getSelInfo){ try{ info=App.mm.getSelInfo(); }catch(err){ info=null; } }
+  var sel=!!(info&&info.sel);
+  var short=sel?(info.name.length>10?info.name.slice(0,10)+'…':info.name):'';
+  if(eb){
+    eb.disabled=!(sel&&info.canExpand);
+    eb.textContent=sel?('递归展开「'+short+'」子节点'):'递归展开子节点';
+    eb.title=sel?(info.hasKids?'展开这一支的所有层级':'这个节点没有子节点'):'先点选一个节点';
+  }
+  if(cb){
+    cb.disabled=!(sel&&info.canCollapse);
+    cb.textContent=sel?('递归收起「'+short+'」子节点'):'递归收起子节点';
+    cb.title=sel?(info.hasKids?(info.canCollapse?'收起这一支的所有层级（只留这一层）':'这一支已经全部收起了'):'这个节点没有子节点'):'先点选一个节点';
+  }
+}
 /* ---------- 树工具 ---------- */
 function nodeAt(node){ return node||{t:'',d:'',cur:0,items:[]}; }
 function curChild(node){
@@ -379,6 +397,8 @@ function detailView(p){
     +'<button data-act="today.mm-fit" data-id="'+p.uid+'">适应窗口</button>'
     +'<button data-act="today.mm-edit" data-id="'+p.uid+'">编辑导图</button>'
     +'<button class="mm-fullbtn" id="mmBrowseFull" data-act="today.mm-full" data-id="'+p.uid+'" title="全屏浏览（Esc 退出）">全屏</button>'
+    +'<button id="mmSelAll" class="mm-selop" data-act="today.mm-sel-all" data-id="'+p.uid+'" disabled title="先点选一个节点">递归展开子节点</button>'
+    +'<button id="mmSelNone" class="mm-selop" data-act="today.mm-sel-none" data-id="'+p.uid+'" disabled title="先点选一个节点">递归收起子节点</button>'
     +'</div>'
     +'<div id="mmHost" class="mm-host"></div>'
     +'<div class="fp-cur">'
@@ -518,7 +538,8 @@ V.bind = function(){
     if(p&&curMap){
       try{
         App.mm=App.mindmap(host,{ root:curMap, currentId:p.treeCur||null,
-          onSelect:function(n){ App.state.mmSel=n.uid; } });
+          onSelect:function(n){ App.state.mmSel=n.uid; syncMmButtons(); },
+          onSelState:function(st){ syncMmButtons(st); } });
         if(p.treeCur) setTimeout(function(){ if(App.mm) App.mm.focusOn(p.treeCur); },120);
       }catch(err){
         // 导图渲染出错时别给一块空白，把原因露出来，方便判断是数据问题还是代码问题
@@ -531,6 +552,7 @@ V.bind = function(){
     }
   }
   bindLeftPanel();
+  syncMmButtons();
 };
 
 /* 左栏：拖拽排序 + 底部按钮 */
@@ -734,6 +756,18 @@ App.action('today.mm-locate', function(d){
   var p=P.byId(d.id); if(!p) return;
   if(!p.treeCur){ U.toast('还没标记当前节点'); return; }
   if(App.mm) App.mm.focusOn(p.treeCur);
+});
+App.action('today.mm-sel-all', function(){
+  if(!App.mm||!App.mm.expandSelected) return;
+  var ok=App.mm.expandSelected();
+  if(!ok) U.toast('先点选一个有子节点的节点');
+  syncMmButtons();
+});
+App.action('today.mm-sel-none', function(){
+  if(!App.mm||!App.mm.collapseSelected) return;
+  var ok=App.mm.collapseSelected();
+  if(!ok) U.toast('先点选一个有子节点的节点');
+  syncMmButtons();
 });
 App.action('today.mm-fit', function(){ if(App.mm) App.mm.fit(); });
 App.action('today.mm-full', function(){ if(MMF.full) mmFullOff(); else mmFullOn(); });

@@ -7,7 +7,8 @@ win.App.util.$=function(){return null};win.window=win;
 var n=0;function b(d){var o={t:"节点"+(n++),items:[]};if(d<3)for(var i=0;i<3;i++)o.items.push(b(d+1));return o}
 var tree=b(0);
 vm.runInContext(fs.readFileSync("app/mindmap.js","utf8"),vm.createContext(win));
-var mm=win.App.mindmap(el("div"),{root:tree});mm.fit();
+var pushes=[];
+var mm=win.App.mindmap(el("div"),{root:tree,onSelState:function(st){pushes.push(st);}});mm.fit();
 var rootId=tree.uid, kid=tree.items[0].uid, grand=kid&&tree.items[0].items[0].uid;
 var ok=true;
 if(mm.nodeCount()!==mm.nodeCount()) ok=false;
