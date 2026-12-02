@@ -40,8 +40,9 @@ function build(slotName, groups, intro) {
   var lines = ['* ' + slotName + '·副业项目详解'];
   intro.forEach(function (t) { lines.push('  * ' + t); });
   groups.forEach(function (g) {
-    // 组内按评分从高到低排序
-    var its = g.items.slice().sort(function (a, b) { return D.score(b.dim) - D.score(a.dim); });
+    // 组内按评分从高到低排序（排雷组保持原顺序）
+    var its = /排雷/.test(g.name) ? g.items.slice()
+      : g.items.slice().sort(function (a, b) { return D.score(b.dim) - D.score(a.dim); });
     lines.push('  * ' + g.name);
     its.forEach(function (it) {
       var n = itemNodes(it);
@@ -55,9 +56,12 @@ module.exports = { build: build };
 
 if (require.main === module) {
   var name = process.argv[2] || '超短线';
-  var src = require('./tm_usd.js');
+  var FILES = { '超短线': { mod: './tm_usd.js', out: '_mm_usd.txt' }, '短线': { mod: './tm_sd.js', out: '_mm_sd.txt' } };
+  var cfg = FILES[name];
+  if (!cfg) { console.log('未知类型', name, '可选：', Object.keys(FILES).join(' / ')); process.exit(1); }
+  var src = require(cfg.mod);
   var g = src.groups(name);
   var txt = module.exports.build(name, g, src.intro(name));
-  fs.writeFileSync(path.join(__dirname, '_mm_usd.txt'), txt, 'utf8');
+  fs.writeFileSync(path.join(__dirname, cfg.out), txt, 'utf8');
   console.log(name, g.length, 'groups', txt.split('\n').length, 'lines');
 }

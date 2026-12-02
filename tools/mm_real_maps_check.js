@@ -6,7 +6,7 @@ win.App.util.$=function(){return null};
 win.window=win;
 vm.runInContext(fs.readFileSync("app/mindmap.js","utf8"),vm.createContext(win));
 // 从真实导出文件里取三张图，按缺省 uid 的情况跑布局
-var db=JSON.parse(fs.readFileSync("C:/Users/龙猫/Downloads/brensheng-2026-12-02.updated.json","utf8"));
+var db=JSON.parse(fs.readFileSync(process.env.F||"C:/Users/龙猫/Downloads/brensheng-2026-12-02.updated.json","utf8"));
 var p;(function w(o){if(!o||typeof o!=="object"||p)return;if(Array.isArray(o)){o.forEach(w);return;}if(o.uid==="ppa1lvrs"){p=o;return;}Object.keys(o).forEach(function(k){w(o[k]);});})(db);
 p.maps.forEach(function(m){
   var mm=win.App.mindmap(el("div"),{root:m});

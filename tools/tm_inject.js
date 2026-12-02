@@ -8,11 +8,14 @@ require(path.join(__dirname, '..', 'data', 'mermaid_mm.js'));
 var MM = window.MERMAID_MM;
 
 var UID = { '超短线': 'n_slot_usd', '短线': 'n_slot_sd', '中线': 'n_slot_zx', '长线': 'n_slot_cx' };
+var MMFILE = { '超短线': '_mm_usd.txt', '短线': '_mm_sd.txt', '中线': '_mm_zx.txt', '长线': '_mm_cx.txt' };
 var SRC = process.env.SRC || 'C:/Users/龙猫/Downloads/brensheng-2026-12-02 (6).json';
 var OUT = process.env.OUT || 'C:/Users/龙猫/Downloads/brensheng-2026-12-02.updated.json';
 
 var name = process.argv[2] || '超短线';
-var raw = fs.readFileSync(path.join(__dirname, '_mm_usd.txt'), 'utf8');
+var mmfile = process.env.MMFILE || MMFILE[name];
+if (!mmfile) { console.log('未知类型', name); process.exit(1); }
+var raw = fs.readFileSync(path.join(__dirname, mmfile), 'utf8');
 var tree = MM.parse(raw);
 tree.uid = UID[name] || ('n_slot_' + Date.now());
 tree.t = name + '·副业项目详解';
