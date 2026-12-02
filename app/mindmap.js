@@ -196,11 +196,12 @@ App.mindmap = function(host, opts){
       if(kids(r.n).length&&r.depth>=0){
         var ex=x+r.w+6, ey=r.y;
         ctx.beginPath();
-        ctx.arc(ex,ey,6/camera.z+2,0,Math.PI*2);
+        // 半径用世界坐标（和节点框、连线一致），不再除以相机缩放，避免缩远后圆圈遮住文字
+        ctx.arc(ex,ey,9,0,Math.PI*2);
         ctx.fillStyle=collapsed[r.n.uid]?'#37445a':'#233040';
         ctx.fill();
         ctx.strokeStyle='#4a5a70'; ctx.lineWidth=1/camera.z; ctx.stroke();
-        ctx.font=(8)+'px sans-serif'; ctx.fillStyle='#c9d3e0'; ctx.textAlign='center';
+        ctx.font='11px sans-serif'; ctx.fillStyle='#c9d3e0'; ctx.textAlign='center';
         ctx.fillText(collapsed[r.n.uid]?'+':'−',ex,ey+3);
         ctx.textAlign='left';
       }
@@ -208,13 +209,15 @@ App.mindmap = function(host, opts){
     ctx.restore();
   }
 
-  var AUTO_MAX_BOXES=60;   // 自动折叠阈值：再大的图默认只显示前两层
+  var AUTO_MAX_BOXES=160;  // 自动折叠阈值：再大的图默认只显示根下面一层
+  var FIT_MIN_Z=0.4;       // 适应窗口时最小缩放：更小的字号在屏上已经看不清，改用滚动/逐层展开
 
   function autoFold(){
-    // 节点很多的导图（上千节点的全景库）一上来就「适应窗口」会缩成一个点，
-    // 看起来像空白。这里默认只展开前两层，让用户按需逐级点开。
+    // 节点很多的导图（几百上千节点的全景库）一上来把整棵树都「适应窗口」，
+    // 会缩成一片看不清的字（看起来像空白）。这里默认只展开根下面一层，
+    // 让用户点 + 逐层打开；每层几十个节点时一屏能看清。
     if(layout.length<=AUTO_MAX_BOXES) return false;
-    if(opts.root) (function w(n,d){ if(!n) return; if(d>=2&&kids(n).length) collapsed[n.uid]=true; kids(n).forEach(function(k){ w(k,d+1); }); })(root,0);
+    if(opts.root) (function w(n,d){ if(!n) return; if(d>=1&&kids(n).length) collapsed[n.uid]=true; kids(n).forEach(function(k){ w(k,d+1); }); })(root,0);
     return true;
   }
 
@@ -222,7 +225,7 @@ App.mindmap = function(host, opts){
     if(!bounds) return;
     var bw=bounds.maxX-bounds.minX+120, bh=bounds.maxY-bounds.minY+120;
     var z=Math.min(W/bw,H/bh);
-    camera.z=Math.max(0.08,Math.min(1.4,z));
+    camera.z=Math.max(FIT_MIN_Z,Math.min(1.4,z));
     camera.x=(bounds.minX+bounds.maxX)/2;
     camera.y=(bounds.minY+bounds.maxY)/2;
     draw();

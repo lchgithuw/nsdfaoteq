@@ -411,10 +411,13 @@ function detailView(p){
 function mapTabs(p){
   var arr=(App.mmp&&App.mmp.list)?App.mmp.list(p):(p.tree?[p.tree]:[]);
   var h='<div class="mmtabs">';
-  arr.forEach(function(m){
-    var on=m.uid===p.mmId;
-    h+='<button class="mmtab'+(on?' on':'')+'" data-act="today.mm-switch" data-id="'+p.uid+'" data-m="'+m.uid+'">'+U.esc(m.t||'导图')+'</button>';
-  });
+  if(arr.length){
+    h+='<span class="mmtabs-label">导图 '+arr.length+' 张：</span>';
+    arr.forEach(function(m){
+      var on=m.uid===p.mmId;
+      h+='<button class="mmtab'+(on?' on':'')+'" title="'+U.esc(m.t||'导图')+'" data-act="today.mm-switch" data-id="'+p.uid+'" data-m="'+m.uid+'">'+U.esc(m.t||'导图')+'</button>';
+    });
+  }
   h+='<button class="mmtab add" data-act="today.mm-add" data-id="'+p.uid+'">+ 新导图</button>'
     +'<button class="mmtab add" data-act="today.mm-import" data-id="'+p.uid+'">+ 从文本导入</button>'
     +'<button class="mmtab ghost" data-act="today.mm-rename" data-id="'+p.uid+'">改名</button>'
@@ -513,9 +516,16 @@ V.bind = function(){
     var p=P.current();
     var curMap=(p&&App.mmp)?App.mmp.cur(p):(p?p.tree:null);
     if(p&&curMap){
-      App.mm=App.mindmap(host,{ root:curMap, currentId:p.treeCur||null,
-        onSelect:function(n){ App.state.mmSel=n.uid; } });
-      if(p.treeCur) setTimeout(function(){ if(App.mm) App.mm.focusOn(p.treeCur); },120);
+      try{
+        App.mm=App.mindmap(host,{ root:curMap, currentId:p.treeCur||null,
+          onSelect:function(n){ App.state.mmSel=n.uid; } });
+        if(p.treeCur) setTimeout(function(){ if(App.mm) App.mm.focusOn(p.treeCur); },120);
+      }catch(err){
+        // 导图渲染出错时别给一块空白，把原因露出来，方便判断是数据问题还是代码问题
+        host.innerHTML='<div class="mm-err">导图渲染出错了：'+U.esc(String(err&&err.message||err))
+          +'<br><span class="muted">导图「'+U.esc(curMap.t||'')+'」，节点数 '
+          +((curMap.items||[]).length)+'。可以先「编辑导图」检查这张图，其余功能不受影响。</span></div>';
+      }
     }else if(host){
       host.innerHTML='<div class="muted" style="padding:20px">'+(p?'还没有流程。点「编辑导图」加第一层。':'')+'</div>';
     }
