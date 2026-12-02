@@ -22,7 +22,7 @@ function itemNodes(it) {
   var k = it.dim.a;
   return {
     name: it.name + '（' + D.fmt(sc) + '）',
-    kids: [
+    kids: (it.ch ? ['所属渠道：' + it.ch] : []).concat([
       '副业原理：' + it.why,
       '具体执行内容：' + it.how,
       '获利方式：' + it.profit,
@@ -32,7 +32,7 @@ function itemNodes(it) {
       '收入增长曲线：' + it.curve,
       '风口机会评分：' + (it.k || (D.fmt(sc) + ' ｜ 需求' + it.dim.d + '/风口' + it.dim.w + '/上手' + it.dim.g + '/净利' + it.dim.n + '/供给' + it.dim.s + '/AI' + k + '/合规' + it.dim.r + ' ｜ ' + aiLine(k))),
       '风险隐患：' + it.risk + ' ｜ 风险评分 ' + (6 - it.dim.r).toFixed(1) + '（0 最安全，5 最危险）｜ ' + riskLabel(it.dim.r)
-    ]
+    ])
   };
 }
 
