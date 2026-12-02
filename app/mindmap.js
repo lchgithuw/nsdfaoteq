@@ -32,9 +32,8 @@ App.mindmap = function(host, opts){
   var selBar=document.createElement('div');
   selBar.className='mm-selbar';
   selBar.style.display='none';
-  selBar.innerHTML='<span class="mm-selname"></span>'
-    +'<button type="button" class="mm-selbtn" data-mm-sel="expand">递归展开</button>'
-    +'<button type="button" class="mm-selbtn" data-mm-sel="collapse">递归收起</button>'
+  selBar.innerHTML='<button type="button" class="mm-selbtn" data-mm-sel="expand">递归展开子节点</button>'
+    +'<button type="button" class="mm-selbtn" data-mm-sel="collapse">递归收起子节点</button>'
     +'<button type="button" class="mm-selx" data-mm-sel="close" title="取消选中（Esc）">×</button>';
   stage.appendChild(selBar);
   var selectedId=null;
@@ -479,19 +478,28 @@ App.mindmap = function(host, opts){
     }
     var s=w2s(r.x,r.y);
     if(s.x<-200||s.x>W+200||s.y<-80||s.y>H+80){ selBar.style.display='none'; return; }
-    var nm=selBar.querySelector('.mm-selname');
-    if(nm){ var t=nodeText(sn); nm.textContent=t.length>18?t.slice(0,18)+'…':t; nm.title=t; }
-    var isCol=!!collapsed[sn.uid];
-    // 收起状态就把「递归收起」灰掉，反之亦然——按钮永远显示，一眼知道能点哪个
+    // 按钮文字带上节点名，点之前就知道作用在哪一支上
+    var t=nodeText(sn), short=t.length>8?t.slice(0,8)+'…':t;
     var be=selBar.querySelector('[data-mm-sel=expand]'), bc=selBar.querySelector('[data-mm-sel=collapse]');
-    if(be) be.disabled=false;
-    if(bc) bc.disabled=isCol?false:(kids(sn).length===0);
+    if(be) be.textContent='递归展开「'+short+'」子节点';
+    if(bc) bc.textContent='递归收起「'+short+'」子节点';
+    selBar.title=t;
     var hasKids=kids(sn).length>0;
-    if(be) be.style.display=hasKids?'':'none';
-    if(bc) bc.style.display=hasKids?'':'none';
+    // 这一支下面还有没有「没收起」的节点决定「递归收起」能不能点；
+    // 还有「收起着」的节点决定「递归展开」能不能点
+    var anyOpen=false, anyClosed=false;
+    (function w(n,d){
+      if(collapsed[n.uid]) anyClosed=true;
+      kids(n).forEach(function(k){ if(!collapsed[k.uid]) anyOpen=true; w(k,d+1); });
+    })(sn,0);
+    if(be){ be.style.display=hasKids?'':'none'; be.disabled=!hasKids||!anyClosed; }
+    if(bc){ bc.style.display=hasKids?'':'none'; bc.disabled=!hasKids||!anyOpen; }
     selBar.style.display='flex';
-    selBar.style.left=Math.max(6,Math.min(W-260,s.x+Math.max(0,0)))+'px';
-    selBar.style.top=Math.max(4,Math.min(H-40,s.y+Math.max(26,(r.h*camera.z)/2+8)))+'px';
+    // 节点在左、按钮在右，连线方向一致
+    var leftPx=s.x+Math.max(0,(r.w*camera.z)/2+10);
+    if(leftPx>W-300) leftPx=s.x-Math.min(W-40,300);   // 靠右边缘时翻到左边
+    selBar.style.left=Math.max(6,leftPx)+'px';
+    selBar.style.top=Math.max(4,Math.min(H-40,s.y-16))+'px';
   }
   selBar.addEventListener('mousedown',function(e){ e.stopPropagation(); });  // 别被画布的拖拽逻辑吃掉
   selBar.addEventListener('click',function(e){
