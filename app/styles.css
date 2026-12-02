@@ -878,6 +878,25 @@ body.st-sorting,body.st-sorting *{cursor:grabbing!important;user-select:none!imp
 .st-fp-cnt{margin:8px 0 0;text-align:center;color:var(--dim);font-size:11px}
 .st-fp-cnt b{color:var(--accent)}
 .st-lazy{margin:6px 2px;font-size:12px}
+/* 导图全屏：浮层盖住整页，里面直接放原区块（保留缩放/平移状态） */
+.mm-fullbtn{color:var(--accent)!important;border-color:var(--accent)!important;font-weight:700}
+.mm-full{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:#0a0e13;padding:10px 12px 0;box-sizing:border-box}
+.mm-fullbar{display:flex;align-items:center;gap:12px;padding:0 2px 8px;flex-wrap:wrap}
+.mm-fulltitle{font-weight:700;color:var(--text)}
+.mm-fullbar .muted{font-size:12px}
+.mm-fullacts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.mm-fullacts button{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:5px;padding:4px 10px;background:transparent}
+.mm-fullacts button:hover{border-color:var(--accent);background:#111922}
+.mm-full > .dv-flow, .mm-full > .flowpanel{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;background:transparent;border:0;padding:0;overflow:hidden}
+.mm-full .mm-host{flex:1;height:auto!important;min-height:0}
+.mm-full .mmtabs, .mm-full .mm-tools, .mm-full .dv-flow h4{flex:none}
+.mm-full .fp-cur{flex:none}
+body.mm-full-open{overflow:hidden}
+.mm-fullph{padding:24px;color:var(--dim);font-size:13px}
+/* 导图编辑器：全屏态 */
+.modal.mme-full{width:96vw!important;max-width:none!important;height:94vh;top:50%!important;display:flex;flex-direction:column}
+.modal.mme-full .mme{height:100%;min-height:0}
+.modal.mme-full .mme-canvas{min-height:0}
 
 .sheets-modal .st-scroll{max-height:52vh}
 @media (max-width:640px){

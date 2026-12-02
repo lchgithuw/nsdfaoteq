@@ -9,6 +9,57 @@ var App = window.App;
 var U = App.util, P = App.proj, R = App.runtime;
 var V = App.views.today = {};
 
+/* ---------- 导图全屏浏览 ----------
+   不重画整个视图，只把 #mmHost 所在的区块挪到 body 下的浮层里，
+   这样可以保留当前的缩放 / 平移状态，Esc 或「退出全屏」还原。 */
+var MMF = { full:false, box:null, placeholder:null, keyFn:null };
+function mmHostBox(){
+  var host=U.$('mmHost'); if(!host) return null;
+  var box=host.closest?host.closest('.dv-flow'):null;
+  return box||host;
+}
+function mmFullOn(){
+  if(MMF.full) return;
+  var box=mmHostBox(); if(!box) return;
+  var host=U.$('mmHost');
+  var ph=document.createElement('div');
+  ph.className='mm-fullph';
+  ph.textContent='导图正在全屏浏览中……';
+  box.parentNode.insertBefore(ph,box);
+  var ov=document.createElement('div');
+  ov.className='mm-full';
+  ov.innerHTML='';
+  var bar=document.createElement('div');
+  bar.className='mm-fullbar';
+  bar.innerHTML='<span class="mm-fulltitle">导图全屏</span>'
+    +'<span class="muted">滚轮缩放 · 拖拽平移 · 点节点选中</span>'
+    +'<span class="mm-fullacts">'
+    +'<button data-act="today.mm-edit" data-id="'+U.esc((P.current()||{}).uid||'')+'">编辑导图</button>'
+    +'<button data-act="today.mm-fit">适应窗口</button>'
+    +'<button class="mm-fullbtn" data-act="today.mm-full">退出全屏（Esc）</button>'
+    +'</span>';
+  ov.appendChild(bar);
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  document.body.classList.add('mm-full-open');
+  MMF.full=true; MMF.box=box; MMF.placeholder=ph;
+  MMF.keyFn=function(e){ if(e.key==='Escape'){ e.preventDefault(); mmFullOff(); } };
+  document.addEventListener('keydown',MMF.keyFn);
+  if(App.mm){ try{ App.mm.fit(); }catch(err){} }
+}
+function mmFullOff(){
+  if(!MMF.full) return;
+  var box=MMF.box, ph=MMF.placeholder, ov=box&&box.parentNode;
+  if(box&&ph&&ph.parentNode){ ph.parentNode.insertBefore(box,ph); if(ph.parentNode) ph.parentNode.removeChild(ph); }
+  if(ov&&ov.className==='mm-full'&&ov.parentNode) ov.parentNode.removeChild(ov);
+  document.body.classList.remove('mm-full-open');
+  if(MMF.keyFn) document.removeEventListener('keydown',MMF.keyFn);
+  MMF.full=false; MMF.box=null; MMF.placeholder=null; MMF.keyFn=null;
+  if(App.mm){ try{ App.mm.resize?App.mm.resize():App.mm.fit(); }catch(err){} }
+  var fb=U.$('mmBrowseFull');
+  if(fb) fb.textContent='全屏';
+}
+
 /* ---------- 树工具 ---------- */
 function nodeAt(node){ return node||{t:'',d:'',cur:0,items:[]}; }
 function curChild(node){
@@ -327,6 +378,7 @@ function detailView(p){
     +'<button data-act="today.mm-locate" data-id="'+p.uid+'">定位到当前</button>'
     +'<button data-act="today.mm-fit" data-id="'+p.uid+'">适应窗口</button>'
     +'<button data-act="today.mm-edit" data-id="'+p.uid+'">编辑导图</button>'
+    +'<button class="mm-fullbtn" id="mmBrowseFull" data-act="today.mm-full" data-id="'+p.uid+'" title="全屏浏览（Esc 退出）">全屏</button>'
     +'</div>'
     +'<div id="mmHost" class="mm-host"></div>'
     +'<div class="fp-cur">'
@@ -383,6 +435,7 @@ function flowPanel(p){
     +'</div></div>';
   h+=mapTabs(p);
   h+='<div id="mmHost" class="mm-host"></div>';
+  h+='<div class="mm-tools"><button class="mm-fullbtn" id="mmBrowseFull" data-act="today.mm-full" data-id="'+p.uid+'" title="全屏浏览（Esc 退出）">全屏浏览</button></div>';
   if(p.treeCurName) h+='<div class="fp-cur">当前执行：<b>'+U.esc(p.treeCurName)+'</b> <button data-act="today.mm-mark" data-id="'+p.uid+'">重新标记</button></div>';
   h+='</section>';
   return h;
@@ -452,6 +505,10 @@ V.bind = function(){
   var host=U.$('mmHost');
   var canvasOk=false;
   try{ var c0=document.createElement('canvas'); canvasOk=!!(c0&&c0.getContext&&c0.getContext('2d')); }catch(e){}
+  if(MMF.full&&host){
+    var fb=U.$('mmBrowseFull');
+    if(fb) fb.textContent=MMF.full?'退出全屏':'全屏';
+  }
   if(host&&App.mindmap&&canvasOk){
     var p=P.current();
     var curMap=(p&&App.mmp)?App.mmp.cur(p):(p?p.tree:null);
@@ -669,6 +726,7 @@ App.action('today.mm-locate', function(d){
   if(App.mm) App.mm.focusOn(p.treeCur);
 });
 App.action('today.mm-fit', function(){ if(App.mm) App.mm.fit(); });
+App.action('today.mm-full', function(){ if(MMF.full) mmFullOff(); else mmFullOn(); });
 App.action('today.act-toggle', function(d){
   var p=P.byId(d.id); if(!p) return;
   var a=(p.acts||[])[+d.i]; if(!a) return;

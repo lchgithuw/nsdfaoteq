@@ -24,6 +24,7 @@ App.mmEditor = {
       +'<button data-mme="del">删除</button>'
       +'<button data-mme="undo">撤销</button>'
       +'<button data-mme="fit">适配画布</button>'
+      +'<button data-mme="full" class="mm-fullbtn" id="mmeFullBtn">全屏</button>'
       +'</div>'
       +'<div class="mme-canvas" id="mmeHost"></div>'
       +'<div class="mme-side" id="mmeSide"></div>'
@@ -33,6 +34,7 @@ App.mmEditor = {
       title:'编辑流程导图',
       saveText:'完成',
       body:body,
+      wide:true,
       onSave:function(){ if(onChange) onChange(); App.render(); }
     });
 
@@ -108,6 +110,10 @@ App.mmEditor = {
         return;
       }
       if(act==='fit'){ inst.fit(); return; }
+      if(act==='full'){
+        var mo=U.$('modal');        if(mo){ var on=mo.classList.toggle('mme-full'); var fb=U.$('mmeFullBtn'); if(fb) fb.textContent=on?'退出全屏':'全屏'; if(on&&inst) inst.fit(); }
+        return;
+      }
       if(act==='foldSel'||act==='unfoldSel'){
         if(!sel){ U.toast('先选一个节点'); return; }
         if(act==='foldSel') inst.collapseBranch(sel.uid);
