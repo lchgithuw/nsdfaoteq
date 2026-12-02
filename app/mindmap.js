@@ -28,6 +28,15 @@ App.mindmap = function(host, opts){
   // 以前这行声明写在文件末尾，且中途被一段「文字缓存」代码用同名变量覆盖，
   // 结果 build 拿到 undefined 直接抛错，整张图画不出来（见提交说明）。
   var wrapped={};
+  // 浏览模式下点中节点后浮出的小操作条：递归展开 / 递归收起这一支
+  var selBar=document.createElement('div');
+  selBar.className='mm-selbar';
+  selBar.style.display='none';
+  selBar.innerHTML='<span class="mm-selname"></span>'
+    +'<button type="button" class="mm-selbtn" data-mm-sel="expand">递归展开</button>'
+    +'<button type="button" class="mm-selbtn" data-mm-sel="collapse">递归收起</button>'
+    +'<button type="button" class="mm-selx" data-mm-sel="close" title="取消选中（Esc）">×</button>';
+  stage.appendChild(selBar);
   var selectedId=null;
   var currentId=opts.currentId||null;
   var drag=null;
@@ -341,9 +350,9 @@ App.mindmap = function(host, opts){
       build(); draw();
       return;
     }
-    selectedId=hit.r.n.uid;
-    draw();
-    if(opts.onSelect) opts.onSelect(hit.r.n);
+    // 点已选中的节点 = 取消选中；点别的节点 = 选中并浮出「递归展开/递归收起」
+    select(selectedId===hit.r.n.uid?null:hit.r.n.uid);
+    if(selectedId&&opts.onSelect) opts.onSelect(hit.r.n);
   });
 
   build();
@@ -409,9 +418,8 @@ App.mindmap = function(host, opts){
             collapsed[hit.r.n.uid]=!collapsed[hit.r.n.uid];
             build(); draw();
           }else{
-            selectedId=hit.r.n.uid;
-            draw();
-            if(opts.onSelect) opts.onSelect(hit.r.n);
+            select(selectedId===hit.r.n.uid?null:hit.r.n.uid);
+            if(selectedId&&opts.onSelect) opts.onSelect(hit.r.n);
           }
         }
       }
@@ -430,14 +438,14 @@ App.mindmap = function(host, opts){
     if(!target) return false;
     var has=false;
     walkBranch(target,function(n){ if(kids(n).length){ collapsed[n.uid]=true; has=true; } });
-    build(); draw();
+    build(); draw(); syncSelBar();
     return has;
   }
   function expandBranch(uid){
     var target=uid?findNode(uid):null;
     if(!target) return false;
     walkBranch(target,function(n){ delete collapsed[n.uid]; });
-    build(); draw();
+    build(); draw(); syncSelBar();
     return true;
   }
   function findNode(uid){
@@ -445,6 +453,64 @@ App.mindmap = function(host, opts){
     (function w(n){ if(!n) return; if(n.uid===uid) hit=n; kids(n).forEach(w); })(root);
     return hit;
   }
+
+  /* ---------- 选中节点的小操作条 ---------- */
+  function rectOf(uid){
+    for(var i=0;i<layout.length;i++){ if(layout[i].n.uid===uid) return layout[i]; }
+    return null;
+  }
+  function selectedNode(){ return selectedId?findNode(selectedId):null; }
+  function select(uid){
+    selectedId=uid||null;
+    if(!selectedId){ selBar.style.display='none'; draw(); return; }
+    // 选中的节点被收起时一起藏起来，避免按钮作用在一个看不见的节点上
+    var sn=selectedNode();
+    if(!sn){ selectedId=null; selBar.style.display='none'; draw(); return; }
+    draw(); syncSelBar();
+  }
+  function syncSelBar(){
+    if(!selectedId){ selBar.style.display='none'; return; }
+    var r=rectOf(selectedId);
+    var sn=selectedNode();
+    if(!r||!sn){
+      // 不在画面上（被上级收起了）：保持选中，但先藏起来
+      selBar.style.display='none';
+      return;
+    }
+    var s=w2s(r.x,r.y);
+    if(s.x<-200||s.x>W+200||s.y<-80||s.y>H+80){ selBar.style.display='none'; return; }
+    var nm=selBar.querySelector('.mm-selname');
+    if(nm){ var t=nodeText(sn); nm.textContent=t.length>18?t.slice(0,18)+'…':t; nm.title=t; }
+    var isCol=!!collapsed[sn.uid];
+    // 收起状态就把「递归收起」灰掉，反之亦然——按钮永远显示，一眼知道能点哪个
+    var be=selBar.querySelector('[data-mm-sel=expand]'), bc=selBar.querySelector('[data-mm-sel=collapse]');
+    if(be) be.disabled=false;
+    if(bc) bc.disabled=isCol?false:(kids(sn).length===0);
+    var hasKids=kids(sn).length>0;
+    if(be) be.style.display=hasKids?'':'none';
+    if(bc) bc.style.display=hasKids?'':'none';
+    selBar.style.display='flex';
+    selBar.style.left=Math.max(6,Math.min(W-260,s.x+Math.max(0,0)))+'px';
+    selBar.style.top=Math.max(4,Math.min(H-40,s.y+Math.max(26,(r.h*camera.z)/2+8)))+'px';
+  }
+  selBar.addEventListener('mousedown',function(e){ e.stopPropagation(); });  // 别被画布的拖拽逻辑吃掉
+  selBar.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-mm-sel]'):null;
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var act=b.getAttribute('data-mm-sel');
+    if(act==='close'){ select(null); return; }
+    if(!selectedId) return;
+    if(act==='expand') expandBranch(selectedId);
+    else if(act==='collapse') collapseBranch(selectedId);
+  });
+  window.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&selectedId&&selBar.style.display!=='none'){ select(null); }
+  });
+  // 缩放/平移、折叠、点选之后，操作条位置都要跟着走
+  var drawRaw=draw;
+  draw=function(){ drawRaw(); try{ syncSelBar(); }catch(err){} };
+
   return {
     collapseBranch:collapseBranch,
     expandBranch:expandBranch,
