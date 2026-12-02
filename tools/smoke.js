@@ -645,6 +645,9 @@ if(!m.projects[0].tree) throw new Error('tree migrate failed');
   if(colsIn[2].indexOf('180px')<0) throw new Error('third <col> should be the second data column (180px), got '+colsIn[2]);
   if(colsIn[colsIn.length-1].indexOf('st-actw')<0) throw new Error('last <col> should be the row-action column');
   console.log('sheet: colgroup index OK');
+
+  // 18. 导图布局：缺 uid / uid 重复 / 上百节点的大图都不能崩（回归：Cannot read properties of undefined）
+  require('child_process').execFileSync(process.execPath,[require('path').join(__dirname,'mm_layout_test.js')],{stdio:'inherit'});
 })();
 console.log('SMOKE OK');
 

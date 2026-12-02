@@ -23,12 +23,35 @@ App.mindmap = function(host, opts){
   var W=0,H=0,camera={x:0,y:0,z:1};
   var layout=[],edges=[],bounds=null;
   var collapsed={};
+  // 节点文字展开状态：长文本默认折行夹到 3 行，点一下展开/收起。
+  // 必须在 build() 首次调用之前就存在——size() 会读 wrapped[uid]。
+  // 以前这行声明写在文件末尾，且中途被一段「文字缓存」代码用同名变量覆盖，
+  // 结果 build 拿到 undefined 直接抛错，整张图画不出来（见提交说明）。
+  var wrapped={};
   var selectedId=null;
   var currentId=opts.currentId||null;
   var drag=null;
   var root=opts.root;
 
   function kids(n){ return (n&&n.items)||[]; }
+  // 节点键：优先 uid。老数据或手工导入的节点可能没有 uid，
+  // 第一版布局崩溃（Cannot read properties of undefined）就是这里没兜住。走键函数后不再依赖字段名。
+  var seq=0;
+  function uidOf(n){
+    if(!n.uid||typeof n.uid!=='string'||!n.uid) n.uid='mn_a'+Date.now().toString(36)+(seq++).toString(36);
+    return n.uid;
+  }
+  function ensureUids(){
+    var seen={};
+    (function w(n){
+      if(!n||typeof n!=='object') return;
+      if(!n.items||!Array.isArray(n.items)) n.items=[];
+      var id=uidOf(n);
+      if(seen[id]){ seq++; n.uid='mn_d'+Date.now().toString(36)+seq.toString(36); }  // 撞了就换一个
+      seen[n.uid]=1;
+      n.items.forEach(w);
+    })(root);
+  }
   function nodeText(n){ return n.t||'（空）'; }
   function nodeSub(n){ return n.d||''; }
 
@@ -77,35 +100,41 @@ App.mindmap = function(host, opts){
   function build(){
     layout=[]; edges=[];
     if(!root) return;
-    var cache={};
+    // 先补齐缺失的 uid：老数据/手工导入的节点可能没有 uid，
+    // 而折叠状态是按 uid 存的，没有 uid 会让测量和布局对不上。
+    ensureUids();
+    var c={};
     function measure(n,d){
       var s=size(n,d);
-      if(collapsed[n.uid]||!kids(n).length){ cache[n.uid]=Math.max(s.h,34); return cache[n.uid]; }
+      // 键统一走键函数，且用 c 而不是 cache（cache 是模块级画布量测缓存，不参与布局）
+      var key=uidOf(n);
+      if(collapsed[key]||!kids(n).length){ c[key]=Math.max(s.h,34); return c[key]; }
       var sum=0;
       kids(n).forEach(function(k,i){ sum+=measure(k,d+1)+(i?8:0); });
-      cache[n.uid]=Math.max(s.h,sum);
-      return cache[n.uid];
+      c[key]=Math.max(s.h,sum);
+      return c[key];
     }
     measure(root,0);
     var gap=8;
     function place(n,x,top,depth){
       var s=size(n,depth);
-      var height=cache[n.uid];
+      var key=uidOf(n);
+      var height=c[key];
       var y=top+height/2;
       var rec={n:n,x:x,y:y,w:s.w,h:s.h,fs:s.fs,lines:s.lines,sub:s.sub,depth:depth};
       layout.push(rec);
-      if(collapsed[n.uid]) return rec;
+      if(collapsed[key]) return rec;
       var ks=kids(n);
       if(!ks.length) return rec;
       var total=0;
-      ks.forEach(function(k,i){ total+=cache[k.uid]+(i?gap:0); });
+      ks.forEach(function(k,i){ total+=c[uidOf(k)]+(i?gap:0); });
       var cy=top+(height-total)/2;
       ks.forEach(function(k){
         var kw=size(k,depth+1).w;
         var cxx=x+(s.w+kw)/2+70;
         var cr=place(k,cxx,cy,depth+1);
         edges.push({a:rec,b:cr});
-        cy+=cache[k.uid]+gap;
+        cy+=c[uidOf(k)]+gap;
       });
       return rec;
     }
@@ -395,15 +424,6 @@ App.mindmap = function(host, opts){
 
   setTimeout(function(){ if(autoFold()){ build(); } resize(); fit(); },30);
 
-  /* 节点文字展开：长文本默认折行夹到 3 行，点一下展开/收起 */
-  var wrapped = {};
-  function measureText(t, maxW) {
-    var key = t + '|' + Math.round(maxW);
-    if (wrapped[key]) return wrapped[key];
-    var rows = wrapLines(t, maxW, fs);
-    return (wrapped[key] = rows);
-  }
-
   function walkBranch(n,fn){ fn(n); kids(n).forEach(function(k){ walkBranch(k,fn); }); }
   function collapseBranch(uid){
     var target=uid?findNode(uid):null;
@@ -432,7 +452,8 @@ App.mindmap = function(host, opts){
     refresh:function(newRoot,nowCurrent){ collapsed={}; wrapped={}; if(newRoot) root=newRoot; if(nowCurrent!==undefined) currentId=nowCurrent; if(autoFold()) build(); build(); draw(); },
     fit:fit,
     focusOn:focusOn,
-    getSelected:function(){ return selectedId; }
+    getSelected:function(){ return selectedId; },
+    nodeCount:function(){ return layout.length; }
   };
 };
 })();
