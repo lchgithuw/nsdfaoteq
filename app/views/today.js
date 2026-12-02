@@ -418,7 +418,7 @@ V.render = function(){
     +'<aside class="tgl-left">'+candList(p)+'</aside>'
     +'<main class="tgl-mid">'
     +projCard(p)
-    +detailView(p)
+    +((App.decPlan&&App.decPlan.inject)?App.decPlan.inject(detailView(p),p):detailView(p))
     +'</main>'
     +'<aside class="tgl-right">'+todaySide()+'</aside>'
     +'</div>';

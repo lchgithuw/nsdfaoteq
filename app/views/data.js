@@ -28,7 +28,7 @@ V.render = function(){
     +'<button data-act="data.export" data-arg="text">导出文本（万能兜底）</button></div>'
     +'<div class="cap"><button data-act="data.import"><b>导入 JSON（恢复数据）</b></button>'
     +'<button data-act="data.suggest">导入建议包</button>'
-    +'<button data-act="data.demo">导入示例：接受采访</button>'
+    +'<button data-act="dec.import"><b>导入示例：副业启动月度计划</b></button>'
     +'<button data-act="data.migrate">从旧版 lifeos.v3 迁移</button></div>'
     +'<div class="muted">导入会覆盖当前数据。localStorage：'+App.LS+'</div></section>'
     +'<section class="sect"><h3>当前数据</h3>'
