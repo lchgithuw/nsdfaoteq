@@ -6,3 +6,6 @@ desktop.ini
 # 个人数据导出文件（含本地业务数据，不进版本库）
 brensheng-*.json
 !data/*.json
+
+# 本地仓库备份
+backup/
