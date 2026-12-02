@@ -208,11 +208,21 @@ App.mindmap = function(host, opts){
     ctx.restore();
   }
 
+  var AUTO_MAX_BOXES=60;   // 自动折叠阈值：再大的图默认只显示前两层
+
+  function autoFold(){
+    // 节点很多的导图（上千节点的全景库）一上来就「适应窗口」会缩成一个点，
+    // 看起来像空白。这里默认只展开前两层，让用户按需逐级点开。
+    if(layout.length<=AUTO_MAX_BOXES) return false;
+    if(opts.root) (function w(n,d){ if(!n) return; if(d>=2&&kids(n).length) collapsed[n.uid]=true; kids(n).forEach(function(k){ w(k,d+1); }); })(root,0);
+    return true;
+  }
+
   function fit(){
     if(!bounds) return;
     var bw=bounds.maxX-bounds.minX+120, bh=bounds.maxY-bounds.minY+120;
     var z=Math.min(W/bw,H/bh);
-    camera.z=Math.max(0.25,Math.min(1.4,z));
+    camera.z=Math.max(0.08,Math.min(1.4,z));
     camera.x=(bounds.minX+bounds.maxX)/2;
     camera.y=(bounds.minY+bounds.maxY)/2;
     draw();
@@ -380,7 +390,7 @@ App.mindmap = function(host, opts){
 
   canvas.addEventListener('touchcancel',function(){ touch.mode=null; });
 
-  setTimeout(function(){ resize(); fit(); },30);
+  setTimeout(function(){ if(autoFold()){ build(); } resize(); fit(); },30);
 
   /* 节点文字展开：长文本默认折行夹到 3 行，点一下展开/收起 */
   var wrapped = {};
@@ -416,7 +426,7 @@ App.mindmap = function(host, opts){
     collapseBranch:collapseBranch,
     expandBranch:expandBranch,
     isCollapsed:function(uid){ return !!collapsed[uid]; },
-    refresh:function(newRoot,nowCurrent){ if(newRoot) root=newRoot; if(nowCurrent!==undefined) currentId=nowCurrent; build(); draw(); },
+    refresh:function(newRoot,nowCurrent){ collapsed={}; wrapped={}; if(newRoot) root=newRoot; if(nowCurrent!==undefined) currentId=nowCurrent; if(autoFold()) build(); build(); draw(); },
     fit:fit,
     focusOn:focusOn,
     getSelected:function(){ return selectedId; }
