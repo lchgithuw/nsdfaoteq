@@ -40,7 +40,7 @@ FileReader:function(){}, alert(){}, confirm(){return true;} };
 win.window=win;
 const ctx=vm.createContext(win);
 
-for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','app/core.js','app/mindmap.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/goals.js','app/views/help.js','app/views/data.js','app/sheets.js','app/main.js']){
+for(const f of ['data/seed.js','data/projects_auto.js','data/exec_rules.js','data/meta_packs.js','data/exec_guide.js','data/atoms.js','data/taxonomy.js','data/moves.js','data/mermaid_mm.js','app/core.js','app/mindmap.js','app/runtime.js','app/views/today.js','app/views/projects.js','app/views/library.js','app/views/review.js','app/views/goals.js','app/views/help.js','app/views/data.js','app/sheets.js','app/main.js']){
   vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 }
 const A=win.__APP;
@@ -395,6 +395,23 @@ A.modal.close();
   const pm2 = m2.projects.filter(p=>p.uid===pm.uid)[0];
   if(!Array.isArray(pm2.maps) || pm2.maps.length!==1 || pm2.tree.uid!==pm2.maps[0].uid) throw new Error('mmp: 重复迁移不稳定');
   console.log('mmp: 多导图 OK（加/切/删/迁移稳定）');
+}
+
+// ===== Mermaid mindmap 文本解析 =====
+{
+  const MM=win.MERMAID_MM;
+  if(!MM) throw new Error('mermaid parser missing');
+  const src='@startmindmap\n* 根\n** 一级A\n*** 二级A1\n*** 二级A2\n** 一级B\n**** 跨级B1\n@endmindmap';
+  const t=MM.parse(src);
+  if(!t||t.t!=='根'||t.items.length!==2) throw new Error('mermaid: root/level1');
+  if(t.items[0].items.length!==2||t.items[0].items[1].t!=='二级A2') throw new Error('mermaid: level2');
+  if(t.items[1].items.length!==1||t.items[1].items[0].t!=='跨级B1') throw new Error('mermaid: skip level');
+  if(MM.count(t)!==6) throw new Error('mermaid: count');
+  const back=MM.parse(MM.toMermaid(t));
+  if(MM.count(back)!==6||back.items[0].items[1].t!=='二级A2') throw new Error('mermaid: roundtrip');
+  const indent=MM.parse('* 甲\n  * 乙\n    * 丙');
+  if(!indent||indent.items[0].items[0].t!=='丙') throw new Error('mermaid: indent');
+  console.log('mermaid: 文本解析 OK（跨级 + 缩进 + 导出回环）');
 }
 
 

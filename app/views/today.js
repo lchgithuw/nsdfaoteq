@@ -364,6 +364,7 @@ function mapTabs(p){
     h+='<button class="mmtab'+(on?' on':'')+'" data-act="today.mm-switch" data-id="'+p.uid+'" data-m="'+m.uid+'">'+U.esc(m.t||'导图')+'</button>';
   });
   h+='<button class="mmtab add" data-act="today.mm-add" data-id="'+p.uid+'">+ 新导图</button>'
+    +'<button class="mmtab add" data-act="today.mm-import" data-id="'+p.uid+'">+ 从文本导入</button>'
     +'<button class="mmtab ghost" data-act="today.mm-rename" data-id="'+p.uid+'">改名</button>'
     +(arr.length>1?'<button class="mmtab ghost" data-act="today.mm-del" data-id="'+p.uid+'">删这张</button>':'')
     +'</div>';
@@ -621,12 +622,46 @@ App.action('today.mm-del', function(d){
     onSave:function(){ App.mmp.remove(p,m.uid); App.saveNow(); App.render(); U.toast('已删除'); }
   });
 });
+App.action('today.mm-import', function(d){
+  var p=P.byId(d.id); if(!p) return;
+  if(!window.MERMAID_MM){ U.toast('解析器没加载（data/mermaid_mm.js）'); return; }
+  App.modal.open({
+    title:'从文本导入导图',
+    saveText:'导入',
+    body:'<div class="field"><span>导图名称（可空，默认取根节点标题）</span>'
+      +'<input id="mmInName" placeholder="例：野路子副业全景库"></div>'
+      +'<div class="field"><span>粘贴内容：Mermaid mindmap（* 标题 / ** 一级 / *** 二级 …）</span>'
+      +'<textarea id="mmInText" rows="12" placeholder="&#64;startmindmap&#10;* 根主题&#10;** 一级&#10;*** 二级&#10;&#64;endmindmap"></textarea></div>'
+      +'<div class="muted" style="font-size:12px">没有 &#64;startmindmap / &#64;endmindmap 也能识别；也支持每行用缩进表示层级。</div>',
+    onSave:function(){
+      var box=U.$('mmInText');
+      var raw=box?box.value:'';
+      if(!raw||!/\S/.test(raw)) return;
+      var tree=window.MERMAID_MM.parse(raw);
+      if(!tree||!tree.items.length){ U.toast('没解析出节点，检查内容'); return; }
+      var nameEl=U.$('mmInName');
+      var name=(nameEl&&nameEl.value||'').trim()||(tree.t||'').slice(0,24)||('导入 '+Date.now()%1000);
+      (function ensure(node){ if(!node.uid) node.uid=U.uid('n'); (node.items||[]).forEach(ensure); })(tree);
+      tree.uid=U.uid('n');
+      tree.t=name;
+      App.mmp.list(p);
+      p.maps.push(tree);
+      p.mmId=tree.uid;
+      App.mmp.set(p,tree);
+      App.saveNow(); App.render();
+      U.toast('已导入导图「'+name+'」'+window.MERMAID_MM.count(tree)+' 个节点');
+    }
+  });
+});
 App.action('today.mm-export', function(d){
   var p=P.byId(d.id); if(!p) return;
   var m=App.mmp.cur(p); if(!m) return;
-  var txt=JSON.stringify(m,null,2);
-  try{ if(navigator.clipboard) navigator.clipboard.writeText(txt); }catch(e){}
-  App.modal.open({title:'导图 JSON（已复制）',body:'<pre class="cardpre">'+U.esc(txt)+'</pre>'});
+  var mm=(window.MERMAID_MM&&window.MERMAID_MM.toMermaid)?window.MERMAID_MM.toMermaid(m):'';
+  var txt=mm||JSON.stringify(m,null,2);
+  var done=false;
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt); done=true; } }catch(e){}
+  App.modal.open({title:(mm?'Mermaid 文本':'导图 JSON')+(done?'（已复制）':''),
+    body:'<pre class="cardpre">'+U.esc(txt)+'</pre>'});
 });
 App.action('today.mm-locate', function(d){
   var p=P.byId(d.id); if(!p) return;
