@@ -56,7 +56,7 @@ module.exports = { build: build };
 
 if (require.main === module) {
   var name = process.argv[2] || '超短线';
-  var FILES = { '超短线': { mod: './tm_usd.js', out: '_mm_usd.txt' }, '短线': { mod: './tm_sd.js', out: '_mm_sd.txt' } };
+  var FILES = { '超短线': { mod: './tm_usd.js', out: '_mm_usd.txt' }, '短线': { mod: './tm_sd.js', out: '_mm_sd.txt' }, '中线': { mod: './tm_zx.js', out: '_mm_zx.txt' } };
   var cfg = FILES[name];
   if (!cfg) { console.log('未知类型', name, '可选：', Object.keys(FILES).join(' / ')); process.exit(1); }
   var src = require(cfg.mod);
