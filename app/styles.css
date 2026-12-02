@@ -608,7 +608,7 @@ textarea{resize:vertical}
 
 
 /* 导图工具栏 / 编辑器 */
-.mm-tools .mm-selop{color:#0f1a12;background:#3ddc84;border-color:#3ddc84;font-weight:600}
+.mm-tools .mm-selop{font-size:11px;padding:2px 8px;color:#0f1a12;background:#3ddc84;border-color:#3ddc84;font-weight:600}
 .mm-tools .mm-selop:hover{filter:brightness(1.08);color:#0f1a12}
 .mm-tools .mm-selop#mmSelNone{background:#e9a23b;border-color:#e9a23b;color:#0f1a12}
 .mm-tools .mm-selop:disabled{opacity:.45;filter:none;cursor:default;background:#1a222c;border-color:var(--line);color:var(--dim)}

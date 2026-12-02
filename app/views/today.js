@@ -66,15 +66,12 @@ function syncMmButtons(st){
   var info=st;
   if(!info&&App.mm&&App.mm.getSelInfo){ try{ info=App.mm.getSelInfo(); }catch(err){ info=null; } }
   var sel=!!(info&&info.sel);
-  var short=sel?(info.name.length>10?info.name.slice(0,10)+'…':info.name):'';
   if(eb){
     eb.disabled=!(sel&&info.canExpand);
-    eb.textContent=sel?('递归展开「'+short+'」子节点'):'递归展开子节点';
     eb.title=sel?(info.hasKids?'展开这一支的所有层级':'这个节点没有子节点'):'先点选一个节点';
   }
   if(cb){
     cb.disabled=!(sel&&info.canCollapse);
-    cb.textContent=sel?('递归收起「'+short+'」子节点'):'递归收起子节点';
     cb.title=sel?(info.hasKids?(info.canCollapse?'收起这一支的所有层级（只留这一层）':'这一支已经全部收起了'):'这个节点没有子节点'):'先点选一个节点';
   }
 }
@@ -397,8 +394,8 @@ function detailView(p){
     +'<button data-act="today.mm-fit" data-id="'+p.uid+'">适应窗口</button>'
     +'<button data-act="today.mm-edit" data-id="'+p.uid+'">编辑导图</button>'
     +'<button class="mm-fullbtn" id="mmBrowseFull" data-act="today.mm-full" data-id="'+p.uid+'" title="全屏浏览（Esc 退出）">全屏</button>'
-    +'<button id="mmSelAll" class="mm-selop" data-act="today.mm-sel-all" data-id="'+p.uid+'" disabled title="先点选一个节点">递归展开子节点</button>'
-    +'<button id="mmSelNone" class="mm-selop" data-act="today.mm-sel-none" data-id="'+p.uid+'" disabled title="先点选一个节点">递归收起子节点</button>'
+    +'<button id="mmSelAll" class="mm-selop" data-act="today.mm-sel-all" data-id="'+p.uid+'" disabled title="先点选一个节点">递归展开</button>'
+    +'<button id="mmSelNone" class="mm-selop" data-act="today.mm-sel-none" data-id="'+p.uid+'" disabled title="先点选一个节点">递归收起</button>'
     +'</div>'
     +'<div id="mmHost" class="mm-host"></div>'
     +'<div class="fp-cur">'
