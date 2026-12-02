@@ -1,17 +1,26 @@
-var fs = require('fs');
-var path = require('path');
-global.window = global;
-require(path.join(__dirname, '..', 'data', 'mermaid_mm.js'));
-var MM = window.MERMAID_MM;
-function s(x) { return String(x === undefined || x === null ? '' : x).trim(); }
-function ex(x) { return s(x).replace(/\s*\n+\s*/g, ' '); }
-module.exports = {
-  MM: MM, s: s, ex: ex,
-  r: function r(chan, cls, name, w, g, v, f, c, e, get, cost, lo, hi, sc, deg) {
-    return module.exports.rule('', chan, cls, name, w, g, v, f, c, e, get, cost, lo, hi, sc, deg);
-  },
-  rule: function rule(id, chan, cls, name, w, g, v, f, c, e, get, cost, lo, hi, sc, deg) {
-    return { id: id, chan: chan, cls: cls, name: ex(name), way: ex(w), get: ex(get), cost: ex(cost),
-      lo: s(lo), hi: s(hi), sc: s(sc), e: s(e), g: s(g), v: s(v), f: s(f), c: s(c), deg: deg ? ex(deg) : '' };
-  }
-};
+/* 新版商机明细：一个「槽位类型」→ 一张导图（超短线 / 短线 / 中线 / 长线）。
+   结构：槽位类型 → 副业小类 → 项目（名+排名评分）→ 四级节点：
+        副业原理 / 具体执行内容 / 获利方式 / 成本 / 上手需要时间 /
+        收入量级 / 收入增长曲线 / 风口机会评分 / 风险隐患
+   本文件只放「排名算法」和「四级节点拼装」，内容由 tm_usd.js 逐类填写。 */
+
+// 排名评分：把同一槽位类型里的所有项目拉平比较，结果统一落在 -5.00 ~ +5.00
+// 维度（均为 0~5 分，5 最好）：
+//   d（需求验证）  现在真的有人掏钱吗：搜索量/订单量/评论区/平台活动
+//   w（风口窗口）  现在做还赶得上吗：已计入 2026 年的竞争饱和与 AI 冲击
+//   g（上手速度）  0=要学一个月以上，2.5=学几天，5=当天能开工
+//   n（净利空间）  客单价与毛利，扣掉平台抽成和时间成本后折算
+//   s（稳定供给）  客户/任务源源不断吗，还是一次性脉冲
+//   a（AI 冲击）   5=AI 反而放大这条的供给；1=AI 直接把它干掉了
+//   r（风险）      5=完全合规无资质要求；1=灰区易被封号；0=违法
+//   v（可复制）    5=做成模板/账号能复用加价；1=每单都得从头做
+// 权重合计 25：d0.20 + w0.20 + g0.15 + n0.15 + s0.10 + a0.10 + r0.05 + v0.05
+function score(dim) {
+  var raw = (dim.d * 4 + dim.w * 4 + dim.g * 3 + dim.n * 3 + dim.s * 2 + dim.a * 2 + dim.r * 1 + dim.v * 1);
+  return Math.round((raw / 25 - 3) * 2.5 * 100) / 100;
+}
+function fmt(x) {
+  var v = Math.abs(x).toFixed(2);
+  return (x < 0 ? '-' : '+') + v;
+}
+module.exports = { score: score, fmt: fmt };

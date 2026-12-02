@@ -1,4 +1,4 @@
-var T = require('./tmdata.js');
+var T = require('./tmdata_legacy.js');
 var r = T.r;
 var CH_REQUEST = [];
 var REQ = [];

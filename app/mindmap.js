@@ -37,6 +37,9 @@ App.mindmap = function(host, opts){
     var sub=nodeSub(n);
     var fs=(depth===0?15:depth===1?13:12);
     var maxW=(depth===0?240:depth===1?280:300);
+    // 长文本节点：给更宽的框，并按展开状态夹到 3 行
+    var isLong=title.length>34;
+    if(isLong&&depth>=2) maxW=520;
     ctx.font='600 '+fs+'px system-ui,"Microsoft YaHei",sans-serif';
     var lines=[], line='';
     for(var i=0;i<title.length;i++){
@@ -45,6 +48,12 @@ App.mindmap = function(host, opts){
       else line=test;
     }
     if(line) lines.push(line);
+    var folded=false, totalLines=lines.length;
+    if(isLong&&lines.length>3&&!wrapped[n.uid]){
+      var rest=lines.slice(3).join('');
+      lines=lines.slice(0,3); lines[2]=lines[2].slice(0,-1)+'…';
+      folded=true;
+    }
     var subLines=[];
     if(sub&&depth>=1){
       ctx.font='11px system-ui,"Microsoft YaHei",sans-serif';
@@ -60,8 +69,9 @@ App.mindmap = function(host, opts){
     var w=maxW;
     var titleH=lines.length*(fs+6);
     var subH=subLines.length? (subLines.length*15+4) : 0;
-    var h=subLines.length? (titleH+subH+16) : Math.max(titleH+14,34);
-    return {w:w,h:h,fs:fs,lines:lines,sub:subLines,titleH:titleH,subH:subH};
+    var footH=folded?14:0;
+    var h=subLines.length? (titleH+subH+16+footH) : Math.max(titleH+14+footH,34);
+    return {w:w,h:h,fs:fs,lines:lines,sub:subLines,titleH:titleH,subH:subH,folded:folded,more:totalLines-3};
   }
 
   function build(){
@@ -176,6 +186,12 @@ App.mindmap = function(host, opts){
         ctx.fillStyle='#3ddc84';
         ctx.fillText('● 当前',x+padX,y+r.h-5);
       }
+      // 长文字节点：夹到 3 行时提示还能展开
+      if(r.folded){
+        ctx.font='11px system-ui,sans-serif';
+        ctx.fillStyle='#7fb2ff';
+        ctx.fillText('▸ 点一下展开（还有 '+(r.more||0)+' 行）',x+padX,y+r.h-6);
+      }
       // 收起指示
       if(kids(r.n).length&&r.depth>=0){
         var ex=x+r.w+6, ey=r.y;
@@ -272,6 +288,17 @@ App.mindmap = function(host, opts){
       build(); draw();
       return;
     }
+    // 长文字节点：第一下先展开/收起全文，再点才选中
+    if(hit.r.folded){
+      wrapped[hit.r.n.uid]=1;
+      build(); draw();
+      return;
+    }
+    if(wrapped[hit.r.n.uid]&&e.shiftKey){
+      delete wrapped[hit.r.n.uid];
+      build(); draw();
+      return;
+    }
     selectedId=hit.r.n.uid;
     draw();
     if(opts.onSelect) opts.onSelect(hit.r.n);
@@ -354,6 +381,15 @@ App.mindmap = function(host, opts){
   canvas.addEventListener('touchcancel',function(){ touch.mode=null; });
 
   setTimeout(function(){ resize(); fit(); },30);
+
+  /* 节点文字展开：长文本默认折行夹到 3 行，点一下展开/收起 */
+  var wrapped = {};
+  function measureText(t, maxW) {
+    var key = t + '|' + Math.round(maxW);
+    if (wrapped[key]) return wrapped[key];
+    var rows = wrapLines(t, maxW, fs);
+    return (wrapped[key] = rows);
+  }
 
   function walkBranch(n,fn){ fn(n); kids(n).forEach(function(k){ walkBranch(k,fn); }); }
   function collapseBranch(uid){
