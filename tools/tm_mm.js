@@ -25,6 +25,7 @@ function itemNodes(it) {
     kids: (it.ch ? ['所属渠道：' + it.ch] : []).concat([
       '副业原理：' + it.why,
       '具体执行内容：' + it.how,
+      '参考子方向：' + (it.sub || '本条目本身就是一个子方向，无更细的参考方向'),
       '获利方式：' + it.profit,
       '成本：' + it.cost,
       '上手需要时间：' + it.time,

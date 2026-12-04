@@ -10,7 +10,7 @@ for (var li = 0; li < lines.length; li++) {
 }
 var m = require('./tm_zx.js');
 var dst = [];
-m.groups('中线').forEach(function (g) { g.items.forEach(function (it) { dst.push({ cat: g.name, name: it.name }); }); });
+m.groups('中线').forEach(function (g) { g.items.forEach(function (it) { dst.push({ cat: g.name, name: it.name, sub: it.sub }); }); });
 function norm(s) {
   return String(s).replace(/\s+/g, '').replace(/＋/g, '+')
     .replace(/（/g, '(').replace(/）/g, ')')
@@ -106,9 +106,15 @@ function aliasOf(n) {
   var a = ALIAS.filter(function (x) { return n.indexOf(norm(x[0])) === 0; })[0];
   return a ? norm(a[1]) : n;
 }
+// 先按项目名找，找不到再去「参考子方向」里找
+function findOf(n) {
+  var byName = dst.filter(function (d) { return norm(d.name).indexOf(n) === 0; });
+  if (byName.length) return byName;
+  return dst.filter(function (d) { return !!d.sub && norm(d.sub).indexOf(n) >= 0; });
+}
 src.forEach(function (s) {
-  var pat = aliasOf(norm(s.name));
-  var f = dst.filter(function (d) { return norm(d.name).indexOf(pat) === 0; });
+  var sec = norm(aliasOf(norm(s.name)));
+  var f = findOf(sec);
   if (f.length) { hit++; if (f.length > 1) multi.push(s.name + ' -> ' + f.map(function (x) { return x.name; }).join(' / ')); }
   else miss.push(s.ch + ' || ' + s.name);
 });
