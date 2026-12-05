@@ -84,10 +84,12 @@ App.mmEditor = {
         var n=sel?find(sel.uid):null;
         if(!n) return;
         var t=U.$('mmeT'), d=U.$('mmeD');
+        // 文字没改就什么都不做，避免白白刷新一次画布
+        var nt=t?t.value.trim():(n.t||''), nd=d?d.value.trim():(n.d||'');
+        if(nt===(n.t||'')&&nd===(n.d||'')){ U.toast('内容没有变化'); return; }
         snap();
-        if(t) n.t=t.value.trim();
-        if(d) n.d=d.value.trim();
-        App.saveNow(); inst.refresh(p.tree); inst.fit(); renderSide(); U.toast('已保存');
+        n.t=nt; n.d=nd;
+        App.saveNow(); redraw(); renderSide(); U.toast('已保存');
         return;
       }
       if(act==='add'){
