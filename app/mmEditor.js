@@ -14,9 +14,12 @@ App.mmEditor = {
     var undo=[];
     var sel=null;
     var inst=null;
+    // 浏览模式当前的分支展开/视野：编辑模式从这里接着看，不再重新自动收起一遍
+    var browse=(App.mm&&App.mm.snapshot)?App.mm.snapshot():null;
 
-    function snap(){ undo.push(JSON.stringify(p.tree)); if(undo.length>20) undo.shift(); }
+    function snap(){ undo.push({tree:JSON.stringify(p.tree),view:inst?inst.snapshot():browse}); if(undo.length>20) undo.shift(); }
     function apply(){ snap(); App.saveNow(); inst.refresh(p.tree); renderSide(); }
+    function redraw(){ inst.refresh(p.tree); }
 
     var body='<div class="mme">'
       +'<div class="mme-bar">'
@@ -48,6 +51,10 @@ App.mmEditor = {
       currentId:p.treeCur||null,
       onSelect:function(n){ sel=n; var se=U.$('mmeSide'); if(se) se.classList.remove('hidden'); renderSide(); }
     });
+    // 接着浏览模式的展开状态和视野继续看（大图也不会被自动收起成前两层）
+    if(browse&&inst.restore){
+      setTimeout(function(){ try{ inst.restore(browse); }catch(err){} },40);
+    }
 
     function find(uid){ var hit=null; (function w(n){ if(!n) return; if(n.uid===uid) hit=n; (n.items||[]).forEach(w); })(p.tree); return hit; }
     function findParent(uid){ var hit=null; (function w(n){ (n.items||[]).forEach(function(k){ if(k.uid===uid) hit={parent:n,node:k}; w(k); }); })(p.tree); return hit; }
@@ -80,7 +87,7 @@ App.mmEditor = {
         snap();
         if(t) n.t=t.value.trim();
         if(d) n.d=d.value.trim();
-        App.saveNow(); inst.refresh(p.tree); renderSide(); U.toast('已保存');
+        App.saveNow(); inst.refresh(p.tree); inst.fit(); renderSide(); U.toast('已保存');
         return;
       }
       if(act==='add'){
@@ -89,8 +96,9 @@ App.mmEditor = {
         if(!par) return;
         snap();
         par.items=par.items||[];
-        par.items.push({uid:U.uid('n'),t:'新节点',d:'',cur:0,items:[]});
-        App.saveNow(); inst.refresh(p.tree); U.toast('已加子主题');
+        var kid={uid:U.uid('n'),t:'新节点',d:'',cur:0,items:[]};
+        par.items.push(kid);
+        App.saveNow(); redraw(); U.toast('已加子主题');
         return;
       }
       if(act==='del'){
@@ -100,13 +108,14 @@ App.mmEditor = {
         if(!f) return;
         snap();
         f.parent.items=f.parent.items.filter(function(k){ return k.uid!==sel.uid; });
-        sel=null; App.saveNow(); inst.refresh(p.tree); renderSide(); U.toast('已删除');
+        sel=null; App.saveNow(); redraw(); renderSide(); U.toast('已删除');
         return;
       }
       if(act==='undo'){
         if(!undo.length){ U.toast('没有可撤销的'); return; }
-        p.tree=JSON.parse(undo.pop());
-        App.saveNow(); inst.refresh(p.tree); U.toast('已撤销');
+        var u=undo.pop();
+        p.tree=JSON.parse(u.tree);
+        App.saveNow(); inst.refresh(p.tree,undefined,{reset:true}); inst.restore(u.view); renderSide(); U.toast('已撤销');
         return;
       }
       if(act==='fit'){ inst.fit(); return; }

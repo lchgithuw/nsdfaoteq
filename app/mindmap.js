@@ -32,6 +32,8 @@ App.mindmap = function(host, opts){
   var currentId=opts.currentId||null;
   var drag=null;
   var root=opts.root;
+  // 编辑模式从浏览模式的视野接管时，不要再按节点数自动收起一遍
+  var browseRestored=false;
 
   function kids(n){ return (n&&n.items)||[]; }
   // 节点键：优先 uid。老数据或手工导入的节点可能没有 uid，
@@ -421,7 +423,7 @@ App.mindmap = function(host, opts){
 
   canvas.addEventListener('touchcancel',function(){ touch.mode=null; });
 
-  setTimeout(function(){ if(autoFold()){ build(); } resize(); fit(); },30);
+  setTimeout(function(){ if(!browseRestored&&autoFold()){ build(); } browseRestored=true; resize(); fit(); },30);
 
   function walkBranch(n,fn){ fn(n); kids(n).forEach(function(k){ walkBranch(k,fn); }); }
   function collapseBranch(uid){
@@ -462,6 +464,38 @@ App.mindmap = function(host, opts){
     return {sel:true,uid:sn.uid,name:nodeText(sn),hasKids:hasKids,anyOpen:anyOpen,anyClosed:anyClosed,
             canExpand:hasKids&&anyClosed, canCollapse:hasKids&&anyOpen};
   }
+
+  /* ---------- 浏览状态（收起的分支 / 展开的长文字 / 视野）----------
+     编辑模式、增删节点、撤销之后都靠它把视图还原：
+     以前 refresh() 直接把 collapsed 清空，大图又触发 autoFold 全部收起，
+     于是每次加/删一个节点都只剩前两层。 */
+  function snapshot(){
+    var c={};
+    Object.keys(collapsed).forEach(function(k){ if(collapsed[k]) c[k]=1; });
+    var w={};
+    Object.keys(wrapped).forEach(function(k){ if(wrapped[k]) w[k]=1; });
+    // 视野记成「屏幕中心落在哪个节点的哪个位置」，图变了也不会跑偏
+    var focus=null, best=1e9;
+    layout.forEach(function(r){
+      var d=Math.abs(r.y-camera.y);
+      if(d<best){ best=d; focus={uid:r.n.uid, dx:r.x-camera.x, dy:r.y-camera.y}; }
+    });
+    return { collapsed:c, wrapped:w, z:camera.z, focus:focus, sel:selectedId };
+  }
+  function restore(s){
+    if(!s){ if(!autoFold()) build(); draw(); return; }
+    collapsed=(s.collapsed&&typeof s.collapsed==='object')?s.collapsed:{};
+    wrapped=(s.wrapped&&typeof s.wrapped==='object')?s.wrapped:{};
+    if(s.z&&isFinite(s.z)) camera.z=s.z;
+    build();
+    if(s.focus){
+      var r=layout.filter(function(x){ return x.n.uid===s.focus.uid; })[0];
+      if(r){ camera.x=r.x-s.focus.dx; camera.y=r.y-s.focus.dy; }
+    }
+    // 之前选中的节点没了（比如刚被删掉）就不留悬空选中
+    if(s.sel&&!findNode(s.sel)) selectedId=null;
+    draw();
+  }
   function emitSel(){
     if(opts.onSelState){ try{ opts.onSelState(selInfo()); }catch(err){} }
   }
@@ -482,7 +516,19 @@ App.mindmap = function(host, opts){
     collapseBranch:collapseBranch,
     expandBranch:expandBranch,
     isCollapsed:function(uid){ return !!collapsed[uid]; },
-    refresh:function(newRoot,nowCurrent){ collapsed={}; wrapped={}; if(newRoot) root=newRoot; if(nowCurrent!==undefined) currentId=nowCurrent; if(autoFold()) build(); build(); draw(); },
+    // 刷新数据时默认保留分支展开/收起状态和视野；要重置才传 {reset:true}
+    refresh:function(newRoot,nowCurrent,o){
+      var keep=(!(o&&o.reset)&&layout.length)?snapshot():null;
+      if(nowCurrent!==undefined) currentId=nowCurrent;
+      if(keep){ if(newRoot) root=newRoot; restore(keep); return; }
+      collapsed={}; wrapped={};
+      if(newRoot) root=newRoot;
+      if(autoFold()) build();
+      build(); draw();
+    },
+    snapshot:snapshot,
+    restore:restore,
+
     fit:fit,
     focusOn:focusOn,
     getSelected:function(){ return selectedId; },
