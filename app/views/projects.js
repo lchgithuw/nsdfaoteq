@@ -44,8 +44,7 @@ function row(p){
     +'<button data-act="proj.detail" data-id="'+p.uid+'">详情</button>'
     +'<button data-act="proj.sheets" data-id="'+p.uid+'">表格'+((p.sheets&&p.sheets.length)?' '+p.sheets.length:'')+'</button>';
   if(App.state.projTab==='all'&&!App.state.projQ){
-    btns+='<button data-act="proj.up" data-id="'+p.uid+'">↑</button><button data-act="proj.down" data-id="'+p.uid+'">↓</button>'
-      +'<button data-act="proj.del" data-id="'+p.uid+'">删</button>';
+    btns+='<button data-act="proj.del" data-id="'+p.uid+'">删</button>';
   }
   if(st!=='current') btns+='<button data-act="proj.setcur" data-id="'+p.uid+'">设为当前</button>';
   if(st==='current') btns+='<span class="tag">当前</span>';
@@ -56,7 +55,7 @@ function row(p){
   if(st==='day') btns+='';
   if(p.archived) btns+='<button data-act="proj.unarchive" data-id="'+p.uid+'">恢复</button>';
   else btns+='<button data-act="proj.archive" data-id="'+p.uid+'">归档</button>';
-  return '<div class="prow'+(st==='current'?' cur':'')+'">'
+  return '<div class="prow'+(st==='current'?' cur':'')+'" data-uid="'+p.uid+'">'
     +'<div class="pmain">'
     +'<div class="pname">'+U.esc(p.name)+' <span class="tag">'+U.esc(p.cat||'未分类')+'</span></div>'
     +'<div class="pnext">'+U.esc(P.next(p)||'未设置下一步')+'</div>'
@@ -67,23 +66,47 @@ function row(p){
     +'</div>'
     +'<div class="pbtns">'+btns+'</div></div>';
 }
-function list(){
-  var db=App.db, tab=App.state.projTab, arr;
+/* 各页签里的项目：全部(未搜索) / 搜索命中 / 今日在跑 / 候选 / 当前 */
+function itemsIn(tab, q){
+  var db=App.db;
   if(tab==='all'){
-    var q=(App.state.projQ||'').toLowerCase();
-    arr=db.projects.filter(function(p){
-      if(!q) return true;
+    if(q) return db.projects.filter(function(p){
       return ((p.name||'')+' '+(p.cat||'')+' '+(p.next||'')+' '+(p.why||'')).toLowerCase().indexOf(q)>=0;
     }).slice(0,120);
-  }else if(tab==='day'){
-    arr=App.slots.day().map(P.byId).filter(Boolean);
-  }else if(tab==='cand'){
-    arr=App.slots.cands().map(P.byId).filter(Boolean);
-  }else{
-    var cur=P.current();
-    arr=cur?[cur]:[];
+    return db.projects.slice(0,120);
   }
-  return arr.length?arr.map(row).join(''):'<div class="muted">这个页签是空的</div>';
+  if(tab==='day') return App.slots.day().map(P.byId).filter(Boolean);
+  if(tab==='cand') return App.slots.cands().map(P.byId).filter(Boolean);
+  var cur=P.current();
+  return cur?[cur]:[];
+}
+/* 显式的 sort 数组：拖动后按它排列（新项目、其它改动都不会让顺序跑掉） */
+function sortedByOrder(arr, order){
+  if(!order||!order.length) return arr;
+  var pos={}; order.forEach(function(id,i){ pos[id]=i; });
+  var has=arr.filter(function(x){ return pos[x.uid]!==undefined; });
+  var rest=arr.filter(function(x){ return pos[x.uid]===undefined; });
+  has.sort(function(a,b){ return pos[a.uid]-pos[b.uid]; });
+  return has.concat(rest);
+}
+function zoneHTML(arr, zone, order){
+  return '<div class="plist-zone" data-zone="'+zone+'">'+sortedByOrder(arr,order).map(row).join('')+'</div>';
+}
+function list(){
+  var tab=App.state.projTab, q=(App.state.projQ||'').toLowerCase();
+  var arr=itemsIn(tab,q);
+  // 「全部」且没搜索：分「项目」与「已归档」两段，各自可拖动
+  if(tab==='all'&&!q){
+    var act=arr.filter(function(p){ return !p.archived; }), arc=arr.filter(function(p){ return p.archived; });
+    var h='<p class="muted prow-hint">按住项目不放，再拖动即可调整顺序</p>';
+    h+=act.length?zoneHTML(act,'all',App.db.projOrder):'<div class="muted">这里还没有项目</div>';
+    if(arc.length) h+='<div class="pzonehead">已归档 <span class="muted">'+arc.length+' 个 · 也能按住拖动</span></div>'+zoneHTML(arc,'arch',App.db.archOrder);
+    return h;
+  }
+  if(!arr.length) return '<div class="muted">这个页签是空的</div>';
+  if(tab==='day'&&!q) return zoneHTML(arr,'day',App.db.daySlots);
+  if(tab==='cand'&&!q) return zoneHTML(arr,'cand',App.db.cands);
+  return arr.map(row).join('');
 }
 V.render = function(){
   var tab=App.state.projTab;
@@ -106,8 +129,66 @@ V.bind = function(){
   if(q) q.addEventListener('input',function(){
     App.state.projQ=q.value;
     var el=U.$('plist'); if(el) el.innerHTML=list();
+    bindDrag(el);   // 搜索框内容一变，列表会整块重建，拖动必须重新绑定
   });
+  bindDrag(U.$('plist'));
 };
+
+/* 长按拖动排序：当前 / 今日在跑 / 候选 / 全部 / 已归档 都支持
+   落点是项目行时插到它前面，落点是空白处时追加到末尾 */
+function moveIn(arr, uid, afterUid){
+  var a=(arr||[]).slice();
+  var i=a.indexOf(uid); if(i>=0) a.splice(i,1);
+  var z=a.indexOf(afterUid);
+  a.splice(z<0?a.length:z,0,uid);
+  return a;
+}
+function dropHandler(row, zone, after){
+  var uid=row.getAttribute('data-uid');
+  var afterUid=after?after.getAttribute('data-uid'):null;
+  var db=App.db, tab=App.state.projTab, p=P.byId(uid);
+  if(!p) return;
+  if(zone==='day'){
+    // 在「今日在跑」里拖动 = 调整今日槽顺序
+    var day=(App.db.daySlots||[]).filter(function(x){ return x!==uid; });
+    var z=day.indexOf(afterUid);
+    day.splice(z<0?day.length:z,0,uid);
+    if(day.length>App.LIMITS.day) day=day.slice(0,App.LIMITS.day);
+    App.db.daySlots=day;
+  }else if(zone==='cand'){
+    var cand=(App.db.cands||[]).filter(function(x){ return x!==uid; });
+    var z2=cand.indexOf(afterUid);
+    cand.splice(z2<0?cand.length:z2,0,uid);
+    if(cand.length>App.LIMITS.cand) cand=cand.slice(0,App.LIMITS.cand);
+    App.db.cands=cand;
+  }else if(zone==='arch'){
+    if(!p.archived) return;
+    db.archOrder=moveIn(db.archOrder||[], uid, afterUid);
+    if(tab==='all'){ App.saveNow(); App.render(); }
+    return;
+  }else if(zone==='all'||tab==='all'){
+    if(p.archived) return;
+    db.projOrder=moveIn(db.projOrder||[], uid, afterUid);
+  }else return;
+  App.saveNow();
+  renderPlist();   // 只重画列表，整页重画会把拖动绑定也冲掉
+}
+/* 只重画项目列表区（页签、搜索框保持不动，拖动绑定不丢） */
+function renderPlist(){
+  var el=U.$('plist');
+  if(!el){ App.render(); return; }
+  el.innerHTML=list();
+  bindDrag(el);
+}
+function bindDrag(host){
+  if(!host) return;
+  U.longDrag(host,{
+    rowSel:'.prow',
+    zoneSel:'.plist-zone',
+    zoneAttr:'data-zone',
+    onDrop:dropHandler
+  });
+}
 
 function edit(id){
   var p=id?P.byId(id):null;
@@ -270,6 +351,9 @@ App.action('proj.unarchive', function(d){
   var p=P.byId(d.id); if(!p) return;
   p.archived=false;
   if(App.db.active.indexOf(d.id)<0) App.db.active.push(d.id);
+  // 恢复到「全部」列表末尾，别插到归档区前面
+  App.db.projOrder=(App.db.projOrder||[]).filter(function(x){ return x!==d.id; }).concat(d.id);
+  App.db.archOrder=(App.db.archOrder||[]).filter(function(x){ return x!==d.id; });
   App.saveNow(); App.render();
 });
 App.action('proj.del', function(d){
@@ -280,17 +364,6 @@ App.action('proj.del', function(d){
   if(App.db.current===d.id) App.db.current=null;
   App.saveNow(); App.render();
 });
-function move(id,dir){
-  var arr=App.db.projects, i=-1;
-  arr.forEach(function(p,k){ if(p.uid===id) i=k; });
-  if(i<0) return;
-  var j=i+dir;
-  if(j<0||j>=arr.length) return;
-  var t=arr[i]; arr[i]=arr[j]; arr[j]=t;
-  App.saveNow(); App.render();
-}
-App.action('proj.up', function(d){ move(d.id,-1); });
-App.action('proj.down', function(d){ move(d.id,1); });
 App.action('proj.methods', function(){
   App.modal.open({title:'通用执行方法',body:methodsHTML()});
 });

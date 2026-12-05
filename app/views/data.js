@@ -26,6 +26,11 @@ V.render = function(){
     +'<div class="cap"><button data-act="data.export" data-arg="download">导出下载</button>'
     +'<button data-act="data.export" data-arg="share">导出并分享（手机）</button>'
     +'<button data-act="data.export" data-arg="text">导出文本（万能兜底）</button></div>'
+    +'<div class="cap"><button data-act="data.export-small" data-arg="download"><b>导出小型 JSON</b>（只含今天在跑前 3 个项目）</button>'
+    +'<button data-act="data.export-small" data-arg="share">小型 JSON 分享（手机）</button>'
+    +'<button data-act="data.export-small" data-arg="text">小型 JSON 文本（复制）</button></div>'
+    +'<div class="muted">小型 JSON：只带<b>今天在跑的前 3 个项目</b>的完整数据（按「今天在跑」列表顺序取前 3），不含收件箱、日记、复盘、心态/思维/做法库等其他任何数据。 '
+    +'当前约 <b>'+smallKB()+' KB</b>（全量约 '+Math.round(bytes()/1024)+' KB）</div>'
     +'<div class="cap"><button data-act="data.import"><b>导入 JSON（恢复数据）</b></button>'
     +'<button data-act="data.suggest">导入建议包</button>'
     +'<button data-act="dec.import"><b>导入示例：副业启动月度计划</b></button>'
@@ -85,6 +90,56 @@ function doShare(txt,name){
     return true;                    // 同步调用，保住用户手势
   }catch(e){ return false; }
 }
+/* ---------- 小型 JSON：只保留今天在跑的前 3 个项目 ---------- */
+var SMALL_N = 3;
+/* 今天在跑的前 N 个（按「今天在跑」列表顺序，与今日页一致），只算未归档的 */
+function smallProjects(){
+  var db=App.db;
+  var out=[], seen={};
+  (App.db.daySlots||[]).forEach(function(id){
+    if(out.length>=SMALL_N||seen[id]) return;
+    var p=db.projects.filter(function(x){ return x.uid===id&&!x.archived; })[0];
+    if(!p) return;
+    seen[id]=1; out.push(p);
+  });
+  return out;
+}
+function smallData(){
+  var db=App.db;
+  var list=smallProjects();
+  var ids={};
+  list.forEach(function(p){ ids[p.uid]=1; });
+  var cur=(db.current&&ids[db.current])?db.current:(list[0]?list[0].uid:null);
+  var out=U.clone(list);
+  // 子项目只保留同样被选中的，避免指向文件里不存在的项目
+  out.forEach(function(p){ var s=p.subs; if(Array.isArray(s)) p.subs=s.filter(function(x){ return ids[x]; }); });
+  return {
+    v:db.v,
+    exportKind:'small',
+    exportAt:new Date().toISOString(),
+    exportDay:U.todayKey(),
+    dayDate:db.dayDate,
+    projects:out,
+    daySlots:list.map(function(p){ return p.uid; }),
+    current:cur
+  };
+}
+function smallKB(){
+  try{ return Math.round(new Blob([JSON.stringify(smallData())]).size/1024); }catch(e){ return '?'; }
+}
+App.action('data.export-small', function(d){
+  if(!smallProjects().length){ U.toast('今天在跑的项目为空，先去「项目 → 今日在跑」放几个'); return; }
+  var name='brensheng-small-'+U.todayKey()+'.json';
+  var txt=JSON.stringify(smallData(),null,1);
+  var how=(d&&d.arg)||'download';
+  if(how==='share'){
+    if(doShare(txt,name)) return;
+    U.toast('本机不支持分享文件，改用下载');
+  }
+  if(doDownload(txt,name)){ U.toast('已开始下载 '+name); return; }
+  App.modal.open({title:'小型 JSON 文本（长按全选复制）',body:
+    '<textarea id="exportText" rows="16" readonly style="font-size:11px">'+U.esc(txt)+'</textarea>'});
+});
 App.action('data.export', function(d){
   var name='brensheng-'+U.todayKey()+'.json';
   var txt=JSON.stringify(App.db,null,1);

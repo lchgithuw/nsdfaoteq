@@ -53,6 +53,105 @@ U.toast = function(msg){
   clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove('on'); },1600);
 };
 
+/* ---------- 列表长按拖动排序（鼠标按住 / 手指按住 400ms 后进入拖动） ---------- */
+U.longDrag = function(host, opts){
+  if(!host) return;
+  opts=opts||{};
+  var rowSel=opts.rowSel||'[data-uid]', zoneSel=opts.zoneSel, delay=opts.delay||400;
+  var press=null, st=null;
+  function rowOf(el){ while(el&&el!==host){ if(el.nodeType===1&&el.matches(rowSel)) return el; el=el.parentNode; } return null; }
+  function zoneOf(el){ if(!zoneSel) return host; while(el&&el!==host){ if(el.nodeType===1&&el.matches(zoneSel)) return el; el=el.parentNode; } return null; }
+  function rowsIn(z){ return Array.prototype.slice.call(z.querySelectorAll(rowSel)).filter(function(x){ return x!==st.row; }); }
+  function clearPress(){ if(press){ clearTimeout(press.t); press=null; } }
+  function end(){
+    if(!st) return;
+    var s=st; st=null;
+    s.row.classList.remove('pdrag-on'); s.row.style.transform='';
+    host.classList.remove('pdrag-host');
+    var g=U.$('dropGhost'); if(g&&g.parentNode) g.parentNode.removeChild(g);
+    Array.prototype.forEach.call(host.querySelectorAll('.pdrag-zone'),function(z){ z.classList.remove('pdrag-zone'); });
+  }
+  function start(x,y){
+    if(!press) return;
+    st={row:press.row, x:x, y:y, moved:false};
+    clearPress();
+    st.row.classList.add('pdrag-on');
+    host.classList.add('pdrag-host');
+    if(zoneSel) Array.prototype.forEach.call(host.querySelectorAll(zoneSel),function(z){ z.classList.add('pdrag-zone'); });
+  }
+  function move(e){
+    var touch=(e.touches&&e.touches[0])||null;
+    var x=touch?touch.clientX:e.clientX, y=touch?touch.clientY:e.clientY;
+    if(st&&st.swallowClick) return;
+    if(!st){
+      if(!press) return;
+      if(Math.abs(x-press.x)+Math.abs(y-press.y)>8) clearPress(); // 长按前就滑开 = 当滚动/点击，不拖
+      return;
+    }
+    e.preventDefault();
+    if(!st.moved){
+      if(Math.abs(y-st.y)<=3) return;   // 挪了一两像素不算拖动
+      st.moved=true;
+    }
+    st.row.style.transform='translateY('+(y-st.y)+'px)';
+    st.target=computeTarget(x,y);
+  }
+  /* 当前指针落在哪个区、插到哪一行前面（null = 插到末尾） */
+  function computeTarget(x,y){
+    if(!st) return null;
+    var z=zoneOf(document.elementFromPoint(x,y))||zoneOf(st.row);
+    if(!z) return null;
+    var rows=rowsIn(z), after=null;
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i].getBoundingClientRect();
+      if(y<r.top+r.height/2){ after=rows[i]; break; }
+    }
+    var ghost=U.$('dropGhost');
+    if(!ghost){ ghost=document.createElement('div'); ghost.id='dropGhost'; ghost.className='dropghost'; }
+    if(after) z.insertBefore(ghost,after); else z.appendChild(ghost);
+    return {z:z, after:after};
+  }
+  function up(e){
+    var s=st;
+    clearPress();
+    if(!s) return;
+    var touch=(e.changedTouches&&e.changedTouches[0])||null;
+    var x=touch?touch.clientX:e.clientX, y=touch?touch.clientY:e.clientY;
+    if(s.moved&&typeof x==='number'&&typeof y==='number') s.target=computeTarget(x,y);
+    var moved=s.moved, tgt=s.target;
+    end();
+    if(!moved) return; // 没动 = 普通点击，交给 click 处理
+    // 拖动结束时浏览器还会补一个 click，必须先吞掉，否则会误触「开项目」等操作
+    st={swallowClick:true};
+    setTimeout(function(){ if(st&&st.swallowClick) st=null; },250);
+    var tz=tgt?tgt.z:null;
+    if(opts.onDrop){ opts.onDrop(s.row, tz?tz.getAttribute(opts.zoneAttr||'data-zone'):null, tgt?tgt.after:null); }
+  }
+  function onDown(e){
+    if(st&&st.swallowClick) return;
+    if(e.button!==undefined&&e.button!==0) return;
+    if(e.touches&&e.touches.length>1) return;
+    var row=rowOf(e.target);
+    if(!row) return;
+    if(e.target.closest&&e.target.closest('button,button *,a,a *,input,select,textarea')) return;
+    clearPress();
+    var touch=(e.touches&&e.touches[0])||null;
+    press={row:row, t:setTimeout(function(){ var p=press; if(p) start(p.x,p.y); }, delay), x:touch?touch.clientX:e.clientX, y:touch?touch.clientY:e.clientY};
+  }
+  host.addEventListener('mousedown',onDown);
+  host.addEventListener('touchstart',onDown,{passive:true});
+  document.addEventListener('mousemove',move);
+  document.addEventListener('touchmove',move,{passive:false});
+  host.addEventListener('mouseup',up);
+  host.addEventListener('touchend',up);
+  host.addEventListener('touchcancel',function(){ clearPress(); end(); });
+  host.addEventListener('mouseleave',function(){ if(st) end(); });
+  // 拖动结束后浏览器还会补一个 click，先吞掉；新的一次点击（mousedown）会清掉这个标记
+  host.addEventListener('click',function(e){
+    if(st&&st.swallowClick){ st=null; e.preventDefault(); e.stopPropagation(); }
+  },true);
+};
+
 /* ---------- 今日槽 / 候选 / 当前：唯一入口 ---------- */
 App.slots = {
   day: function(){ return App.db.daySlots||[]; },
@@ -328,6 +427,9 @@ App.migrate = function(d){
   // 旧 active 字段不再参与今日槽/候选的恢复（会导致被移除的项目“复活”）
   d.daySlots=d.daySlots.filter(function(id){ return d.projects.some(function(p){ return p.uid===id&&!p.archived; }); }).slice(0,App.LIMITS.day);
   d.cands=d.cands.filter(function(id){ return d.projects.some(function(p){ return p.uid===id&&!p.archived; })&&d.daySlots.indexOf(id)<0; }).slice(0,App.LIMITS.cand);
+  // 项目面板拖动排序留下的显式顺序：去掉已不存在的项目，没排过的排在后面
+  d.projOrder=Array.isArray(d.projOrder)?d.projOrder.filter(function(id){ return d.projects.some(function(p){ return p.uid===id; }); }):[];
+  d.archOrder=Array.isArray(d.archOrder)?d.archOrder.filter(function(id){ return d.projects.some(function(p){ return p.uid===id; }); }):[];
   if(d.current&&d.projects.some(function(p){ return p.uid===d.current&&!p.archived; })){
     if(d.daySlots.indexOf(d.current)<0){
       if(d.daySlots.length<App.LIMITS.day) d.daySlots.push(d.current);
@@ -463,7 +565,7 @@ App.render = function(){
 };
 App.action = function(name,fn){ App.actions[name]=fn; };
 /* 只读模式白名单：这些动作不改数据，放行 */
-App.READONLY_ALLOW = ['data.export','data.copy-json','data.import','today.fold','proj.tab','lib.tab','lib.mode','lib.cat','lib.expand','lib.moveinfo','today.mid','rt.mode','goals.age','help.page','mm-open','mm-fit-form','rt.push-life'];
+App.READONLY_ALLOW = ['data.export','data.export-small','data.copy-json','data.import','today.fold','proj.tab','lib.tab','lib.mode','lib.cat','lib.expand','lib.moveinfo','today.mid','rt.mode','goals.age','help.page','mm-open','mm-fit-form','rt.push-life'];
 App.guardReadonly = function(name){
   if(App.MODE!=='export') return false;
   if(App.READONLY_ALLOW.indexOf(name)>=0) return false;
