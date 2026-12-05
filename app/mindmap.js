@@ -309,10 +309,148 @@ App.mindmap = function(host, opts){
     draw();
   },{passive:false});
 
+  /* ---------- 长按节点上下拖动：调整同级顺序 ----------
+     长按 400ms 后进入排序（进入前已经滑开就当作拖动平移/滚动，不误触），
+     只允许在同一父节点的兄弟之间换位置，松手后写回 items 顺序并通知 onChange。 */
+  var NODE_OPTS=opts.nodeDraggable!==false;
+  var ndDown=null, ndDrag=null, swallowClick=false;
+
+  var P_RANK={0:1e6,1:3e5,2:1e5,3:3e4,4:1e4,5:3e3,6:1e3,7:300,8:100,9:0};
+  function permRank(n){          // 新加的节点 cur:0 会被算法排到第一位，这里给个「中等热度」
+    var p=P_RANK; if(!n) return 0;
+    if(typeof n.p==='number'&&isFinite(n.p)) return n.p;
+    if(n.cur&&P_RANK[n.cur]!==undefined) return P_RANK[n.cur];
+    return 0;
+  }
+  function parentIndexOf(uid){    var hit=null;
+    (function w(n){
+      if(!n||hit) return;
+      var ks=kids(n);
+      for(var i=0;i<ks.length;i++){
+        if(ks[i]&&ks[i].uid===uid){ hit={parent:n,index:i}; return; }
+        w(ks[i]); if(hit) return;
+      }
+    })(root);
+    return hit;
+  }
+  function reorderSiblings(uid,delta){
+    var pi=parentIndexOf(uid);
+    if(!pi) return false;
+    var list=pi.parent.items||[], to=pi.index+delta;
+    if(to<0||to>=list.length) return false;
+    var it=list.splice(pi.index,1)[0];
+    list.splice(to,0,it);
+    return true;
+  }
+  function parentIndexOf(uid){
+    var hit=null;
+    (function w(n){
+      if(!n||hit) return;
+      var ks=kids(n);
+      for(var i=0;i<ks.length;i++){
+        if(ks[i]&&ks[i].uid===uid){ hit={parent:n,index:i}; return; }
+        w(ks[i]); if(hit) return;
+      }
+    })(root);
+    return hit;
+  }
+  function reorderSiblings(uid,delta){
+    var pi=parentIndexOf(uid);
+    if(!pi) return false;
+    var list=pi.parent.items||[], to=pi.index+delta;
+    if(to<0||to>=list.length) return false;
+    var it=list.splice(pi.index,1)[0];
+    list.splice(to,0,it);
+    return true;
+  }
+  function ownerOf(uid){              // 排序只改同一组兄弟，兄弟组按「父节点 + 第几代」区分（根可能是虚拟的）
+    var hit=null;
+    (function w(n,gen){
+      if(!n||hit) return;
+      var ks=kids(n);
+      for(var i=0;i<ks.length;i++){
+        if(ks[i]&&ks[i].uid===uid){ hit={uid:n?n.uid||'@root':('@g'+gen),index:i}; return; }
+        w(ks[i],gen+1); if(hit) return;
+      }
+    })(root,0);
+    return hit;
+  }
+  function rectOf(uid){
+    for(var i=0;i<layout.length;i++){ if(layout[i].n&&layout[i].n.uid===uid) return layout[i]; }
+    return null;
+  }
+  // 拖动中的浮动卡片：高亮被拖的那个节点，并在它上方浮一行提示
+  function drawDrag(){
+    if(!ndDrag) return;
+    var r=rectOf(ndDrag.r.n.uid)||ndDrag.r;
+    var x=r.x-r.w/2, y=r.y-r.h/2;
+    ctx.save();
+    ctx.globalAlpha=0.35;
+    roundRect(x,y,r.w,r.h,7);
+    ctx.fillStyle='#e9a23b'; ctx.fill();
+    ctx.globalAlpha=1;
+    roundRect(x,y,r.w,r.h,7);
+    ctx.strokeStyle='#e9a23b'; ctx.lineWidth=2.5/camera.z; ctx.stroke();
+    ctx.font='600 '+Math.max(11,12/camera.z)+'px system-ui,"Microsoft YaHei",sans-serif';
+    ctx.fillStyle='#e9a23b'; ctx.textAlign='center';
+    ctx.fillText('↑↓ 上下拖动调整同级顺序', r.x, y-10/1);
+    ctx.textAlign='left';
+    ctx.restore();
+  }
+  function clearPress(){ if(ndDown){ if(ndDown.timer) clearTimeout(ndDown.timer); ndDown=null; } }
+  function enterDrag(){
+    if(!ndDown||ndDrag) return;
+    var d=ndDown; clearPress();
+    var ow=ownerOf(d.r.n.uid);
+    if(!ow) return;
+    var sibs=(function(){ var pi=null; (function w(n){ if(!n||pi) return; var ks=kids(n); for(var i=0;i<ks.length;i++){ if(ks[i]&&ks[i].uid===d.r.n.uid){ pi=ks; return; } w(ks[i]); if(pi) return; } })(root); return pi||[]; })();
+    if(sibs.length<2) return;           // 只有自己一个，没得排
+    ndDrag={r:d.r,y0:d.y,y:d.y,dy:0};
+    try{ canvas.style.cursor='grabbing'; }catch(err){}
+    draw();
+  }
+  function moveDrag(y){
+    if(!ndDrag) return;
+    ndDrag.y=y;
+    ndDrag.dy=y-ndDrag.y0;
+    var step=ndDrag.r.h+8, k=Math.round(ndDrag.dy/step);
+    if(k&&reorderSiblings(ndDrag.r.n.uid,k)){
+      ndDrag.y0+=k*step; ndDrag.dy-=k*step;
+      if(opts.onReorder) { try{ opts.onReorder(); }catch(err){} }
+    }
+    build(); draw();
+  }
+  function endDrag(){
+    if(!ndDrag) return;
+    var moved=Math.abs(ndDrag.y-ndDrag.y0)>0.5;
+    ndDrag=null;
+    try{ canvas.style.cursor=''; }catch(err){}
+    // 松手后浏览器还会补一个 click，先吞掉，免得顺带选中节点
+    swallowClick=true; setTimeout(function(){ swallowClick=false; },300);
+    build(); draw();
+    if(moved&&opts.onChange){ try{ opts.onChange(); }catch(err){} }
+  }
+
   canvas.addEventListener('mousedown',function(e){
     drag={x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y,moved:false};
+    if(NODE_OPTS&&e.button===0){
+      var rc=canvas.getBoundingClientRect();
+      var h0=hitTest(e.clientX-rc.left,e.clientY-rc.top);
+      clearPress();
+      if(h0&&!h0.expander&&h0.r.n.uid!==(root&&root.uid)){
+        var d0={x:e.clientX,y:e.clientY,timer:null,r:h0.r};
+        d0.timer=setTimeout(enterDrag,400);
+        ndDown=d0;
+      }
+    }
   });
   window.addEventListener('mousemove',function(e){
+    if(ndDrag){ moveDrag(e.clientY); return; }
+    if(ndDown){
+      // 长按到之前就滑开 = 用户是想拖动平移/滚动，取消排序
+      if(Math.abs(e.clientX-ndDown.x)+Math.abs(e.clientY-ndDown.y)>8) clearPress();
+      return;
+    }
     if(!drag) return;
     var dx=e.clientX-drag.x, dy=e.clientY-drag.y;
     if(Math.abs(dx)+Math.abs(dy)>3) drag.moved=true;
@@ -321,10 +459,14 @@ App.mindmap = function(host, opts){
     draw();
   });
   window.addEventListener('mouseup',function(e){
+    if(ndDrag){ endDrag(true); return; }
+    clearPress();
     if(!drag) return;
     var d=drag; drag=null;
     if(d.moved) return;
+    if(swallowClick){ swallowClick=false; return; }   // 刚拖完节点顺序，这一下点击不算
     var rect=canvas.getBoundingClientRect();
+    if(ndDrag){ drawDrag(); return; }
     var hit=hitTest(e.clientX-rect.left,e.clientY-rect.top);
     if(!hit) return;
     if(hit.expander){
@@ -369,7 +511,19 @@ App.mindmap = function(host, opts){
       touch.last={x:e.touches[0].clientX,y:e.touches[0].clientY};
       touch.moved=false;
       touch.startTime=Date.now();
+      touch.movedAt=0;
+      clearPress();
+      if(NODE_OPTS){
+        var trc=canvas.getBoundingClientRect();
+        var th=hitTest(e.touches[0].clientX-trc.left,e.touches[0].clientY-trc.top);
+        if(th&&!th.expander&&th.r.n.uid!==(root&&root.uid)){
+          var td={x:e.touches[0].clientX,y:e.touches[0].clientY,timer:null,r:th.r};
+          td.timer=setTimeout(enterDrag,400);
+          ndDown=td;
+        }
+      }
     }else if(e.touches.length===2){
+      clearPress();
       touch.mode='pinch';
       touch.dist=tdist(e.touches);
       touch.cz=camera.z;
@@ -380,10 +534,16 @@ App.mindmap = function(host, opts){
   },{passive:false});
 
   canvas.addEventListener('touchmove',function(e){
+    if(ndDrag&&e.touches.length===1){
+      moveDrag(e.touches[0].clientY);
+      e.preventDefault();
+      return;
+    }
     if(touch.mode==='pan'&&e.touches.length===1){
       var t=e.touches[0];
+      if(ndDown&&Math.abs(t.clientX-ndDown.x)+Math.abs(t.clientY-ndDown.y)>8) clearPress();  // 滑开=平移，不排序
       var dx=t.clientX-touch.last.x, dy=t.clientY-touch.last.y;
-      if(Math.abs(dx)+Math.abs(dy)>3) touch.moved=true;
+      if(Math.abs(dx)+Math.abs(dy)>3){ touch.moved=true; touch.movedAt=t.clientY; }
       camera.x-=dx/camera.z;
       camera.y-=dy/camera.z;
       touch.last={x:t.clientX,y:t.clientY};
@@ -401,6 +561,8 @@ App.mindmap = function(host, opts){
   },{passive:false});
 
   canvas.addEventListener('touchend',function(e){
+    if(ndDrag){ endDrag(); if(e.touches.length===0) touch.mode=null; e.preventDefault(); return; }
+    clearPress();
     if(touch.mode==='pan'&&!touch.moved&&Date.now()-touch.startTime<400){
       var t=e.changedTouches[0];
       if(t){
@@ -421,7 +583,7 @@ App.mindmap = function(host, opts){
     e.preventDefault();
   },{passive:false});
 
-  canvas.addEventListener('touchcancel',function(){ touch.mode=null; });
+  canvas.addEventListener('touchcancel',function(){ clearPress(); if(ndDrag) endDrag(); touch.mode=null; });
 
   setTimeout(function(){ if(!browseRestored&&autoFold()){ build(); } browseRestored=true; resize(); fit(); },30);
 

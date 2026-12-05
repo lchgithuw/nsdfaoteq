@@ -46,10 +46,14 @@ App.mmEditor = {
     try{ var c0=document.createElement('canvas'); canvasOk=!!(c0&&c0.getContext&&c0.getContext('2d')); }catch(e){}
     if(!canvasOk){ host.innerHTML='<div class="muted" style="padding:20px">此环境不支持 canvas</div>'; return; }
 
+    var dirty=false;
     inst=App.mindmap(host,{
       root:p.tree,
       currentId:p.treeCur||null,
-      onSelect:function(n){ sel=n; var se=U.$('mmeSide'); if(se) se.classList.remove('hidden'); renderSide(); }
+      onSelect:function(n){ sel=n; var se=U.$('mmeSide'); if(se) se.classList.remove('hidden'); renderSide(); },
+      // 长按上下拖动调整同级顺序：每换一位就存一次盘，松手时进撤销栈，视图不重置
+      onReorder:function(){ App.saveNow(); },
+      onChange:function(){ if(!dirty){ dirty=true; App.saveNow(); U.toast('已调整同级顺序'); } }
     });
     // 接着浏览模式的展开状态和视野继续看（大图也不会被自动收起成前两层）
     if(browse&&inst.restore){

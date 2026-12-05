@@ -536,7 +536,13 @@ V.bind = function(){
       try{
         App.mm=App.mindmap(host,{ root:curMap, currentId:p.treeCur||null,
           onSelect:function(n){ App.state.mmSel=n.uid; syncMmButtons(); },
-          onSelState:function(st){ syncMmButtons(st); } });
+          onSelState:function(st){ syncMmButtons(st); },
+          // 长按上下拖动调整同级顺序后，直接存进当前项目（不切视图，保存后视图保持不动）
+          onChange:function(){
+            App.saveNow();
+            var st=App.mm?App.mm.getSelInfo():null;
+            U.toast('已调整同级顺序'+(st&&st.sel?'：'+st.name:''));
+          } });
         if(p.treeCur) setTimeout(function(){ if(App.mm) App.mm.focusOn(p.treeCur); },120);
       }catch(err){
         // 导图渲染出错时别给一块空白，把原因露出来，方便判断是数据问题还是代码问题
