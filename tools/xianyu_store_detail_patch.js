@@ -1,6 +1,6 @@
-// 把 MVP 2.2 店铺搭建 / 5.1.2 看榜单 的正文补进「店铺搭建分析」节点（挂在 📌 子节点下，保留原 🟡 提示）
+﻿// 把 MVP 2.2 店铺搭建 / 5.1.2 看榜单 的正文补进「店铺搭建分析」节点（挂在 📌 子节点下，保留原 🟡 提示）
 const fs=require('fs');
-const IN='C:\\Users\\龙猫\\Downloads\\brensheng-2026-12-06 (4).json';
+const IN=process.argv[3]||'C:\\Users\\龙猫\\Downloads\\brensheng-2026-12-06 (4).json';
 const OUT=process.argv[2]||IN+'.tmp';
 const R='🔴 ', Y='🟡 ';
 let seq=0;
@@ -142,11 +142,23 @@ function patch(root,label){
   let target=null;
   (function w(x){(x.items||[]).forEach(k=>{ if(k.t==='店铺搭建分析') target=k; w(k); });})(root);
   if(!target) throw new Error('找不到「店铺搭建分析」节点');
+  // 原来那条 🟡 交叉引用提示（d 里写着 🟡 交叉引用）改成 🔴，因为内容这次真的补进来了
+  if(/^🟡\s*交叉引用/.test(String(target.d||''))||/🟡 交叉引用/.test(String(target.d||''))){
+    target.d=String(target.d).replace('🟡 交叉引用，本次未展开：','🔴 交叉引用已补全：').replace(/；原文：/,'；原教材章节：');
+  }
   const pin=(target.items||[])[0];
   if(!pin||String(pin.t).indexOf('📌 摘自「闲鱼7天班MVP2.0版」')!==0) throw new Error('店铺搭建分析下没有 📌 交叉引用节点');
-  if((pin.items||[]).some(k=>/2\.2 店铺搭建/.test(k.t))) throw new Error('已经补过 2.2，不重复添加');
+  if((pin.items||[]).some(k=>/2\.2 闲鱼店铺的搭建|店铺搭建/.test(k.t)&&k.items&&k.items.length>3)) throw new Error('已经补过 2.2，不重复添加');
   pin.t='📌 摘自「闲鱼7天班MVP2.0版」 · 2.2 闲鱼店铺的搭建 + 5.1.2 看榜单';
-  pin.items=[MVP].concat(pin.items||[]);
+  pin.items=[MVP];
+  (pin.items||[]).push(n('🔴 要做得专业（原文摘录）',[
+    n('闲鱼平台是个人买家与个人卖家之间的交易平台，平台监管力度有限',[
+      n('因此获得买家信任非常重要'),
+      n('所以在闲鱼上做职业卖家，必须尽可能增加顾客的信任度、显示专业化程度')
+    ])
+  ]), n(Y+'原始截图（5 张）',[
+    n('修改个人资料 / 绑定支付宝和认证信息 / 修改隐私设置 1 / 修改隐私设置 2 / 首页→我的→设置')
+  ]));
   return label;
 }
 patch(p.maps[0],'maps[0]');
@@ -155,3 +167,4 @@ db.meta.updatedAt=Date.now();
 fs.writeFileSync(OUT,JSON.stringify(db));
 const cnt=(x)=>{let c=0;(function w(y){c++;(y.items||[]).forEach(w);})(x);return c;};
 console.log(JSON.stringify({nodeCount:cnt(MVP),targetChildren:(function(){let t;(function w(x){(x.items||[]).forEach(k=>{if(k.t==='店铺搭建分析')t=k;w(k);});})(p.maps[0]);return t.items[0].items.length})()}));
+
