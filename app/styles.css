@@ -648,6 +648,13 @@ textarea{resize:vertical}
 .ghostbtn{background:none!important;color:var(--muted)!important;border:1px solid var(--line)!important;font-size:12px!important;padding:5px!important;width:100%;margin-top:6px;border-radius:5px}
 .ghostbtn:hover{color:var(--accent)!important;border-color:var(--accent)!important}
 .mme{position:relative}
+.ms-clip{font-size:11px;color:var(--accent);margin:-2px 0 6px;line-height:1.5;word-break:break-all}
+.ms-clip.muted{color:var(--dim)}
+.ms-confirm{border:1px solid var(--accent);border-radius:6px;padding:8px 10px;margin:8px 0;background:rgba(233,162,59,.08)}
+.ms-confirm.hidden{display:none}
+.ms-confirm-t{font-size:13px;color:var(--accent);margin-bottom:4px}
+.ms-confirm-s{font-size:11px;color:var(--muted);line-height:1.6}
+.ghostbtn[disabled]{opacity:.4;cursor:not-allowed}
 
 
 /* 左栏拖拽 */
